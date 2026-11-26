@@ -17,7 +17,7 @@ export default defineConfig({
       thresholds: {
         statements: 84,
         branches: 76,
-        functions: 82,
+        functions: 83,
         lines: 87,
         'packages/shared/src/**': { statements: 92, branches: 85, functions: 100, lines: 96 },
       },

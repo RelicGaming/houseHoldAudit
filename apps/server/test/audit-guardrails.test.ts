@@ -149,10 +149,10 @@ describe.skipIf(!hasTestDb)('database guardrails (Postgres)', () => {
           db.transaction((tx) =>
             appendAudit(tx, {
               actor: SYSTEM_ACTOR,
-              entity: { type: 'test', id: String(i) },
+              entity: { type: 'user', id: String(i) },
               action: 'test.concurrent',
               summary: `concurrent append ${i}`,
-              diff: { before: null, after: { i } },
+              diff: { before: null, after: { display_name: `Member ${i}` } },
             }),
           ),
         ),
@@ -168,7 +168,7 @@ describe.skipIf(!hasTestDb)('database guardrails (Postgres)', () => {
         db.transaction(async (tx) => {
           await appendAudit(tx, {
             actor: SYSTEM_ACTOR,
-            entity: { type: 'test', id: 'rollback' },
+            entity: { type: 'user', id: 'rollback' },
             action: 'test.rollback',
             summary: 'should disappear',
             diff: { before: null, after: null },
@@ -176,6 +176,47 @@ describe.skipIf(!hasTestDb)('database guardrails (Postgres)', () => {
           throw new Error('change failed');
         }),
       ).rejects.toThrow('change failed');
+      expect((await verifyChain(appSql)).count).toBe(before.count);
+    });
+
+    it('leaves fields that are not on the allow-list out of the stored entry', async () => {
+      const db = createDb(appSql);
+      const { seq } = await db.transaction((tx) =>
+        appendAudit(tx, {
+          actor: SYSTEM_ACTOR,
+          entity: { type: 'user', id: 'secretive' },
+          action: 'user.updated',
+          summary: 'secrets passed by mistake',
+          diff: {
+            before: { display_name: 'Sam', password_hash: '$argon2id$old' },
+            after: { display_name: 'Samuel', totp_secret_enc: 'sealed-secret' },
+          },
+        }),
+      );
+      const [row] = await appSql<{ diff: unknown; canonical: string }[]>`
+        SELECT diff, canonical FROM audit_log WHERE seq = ${seq}`;
+      expect(row!.diff).toEqual({
+        before: { display_name: 'Sam' },
+        after: { display_name: 'Samuel' },
+      });
+      expect(row!.canonical).not.toMatch(/argon2|sealed-secret/);
+      await verifyChain(appSql);
+    });
+
+    it('refuses an entity type that has no allow-list', async () => {
+      const db = createDb(appSql);
+      const before = await verifyChain(appSql);
+      await expect(
+        db.transaction((tx) =>
+          appendAudit(tx, {
+            actor: SYSTEM_ACTOR,
+            entity: { type: 'mystery', id: '1' },
+            action: 'mystery.created',
+            summary: 'nobody declared what this may record',
+            diff: { before: null, after: { anything: 'at all' } },
+          }),
+        ),
+      ).rejects.toThrow('no diff allow-list for entity type "mystery"');
       expect((await verifyChain(appSql)).count).toBe(before.count);
     });
   });

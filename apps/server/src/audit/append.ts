@@ -2,7 +2,8 @@
  * The one way to write to the audit log (Audit Log Spec §6). Call it inside the same
  * transaction as the change it describes, so both commit or neither does.
  *
- * Slice 1 adds per-entity field allow-lists, verification and exports on top of this.
+ * Only allow-listed diff fields are stored (see diff-fields.ts). Slice 1 adds
+ * verification and exports on top of this.
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -16,6 +17,7 @@ import {
   type JsonValue,
 } from '@hha/shared';
 import type { Tx } from '../db/client.js';
+import { allowedDiff } from './diff-fields.js';
 
 /** Serialises appenders. Advisory locks need no table privileges, so hha_app can take it. */
 export const AUDIT_LOCK_KEY = 7_461_001;
@@ -61,7 +63,7 @@ export async function appendAudit(tx: Tx, event: AuditEventInput): Promise<Appen
     scope: event.scope ?? null,
     action: event.action,
     summary: event.summary,
-    diff: event.diff,
+    diff: allowedDiff(event.entity.type, event.diff),
     meta: event.meta ?? null,
     prev_hash: head.entry_hash,
   };

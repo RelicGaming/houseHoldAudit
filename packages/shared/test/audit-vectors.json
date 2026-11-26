@@ -1,0 +1,73 @@
+{
+  "note": "Expected values computed independently with Python's json + hashlib (see Audit Log Spec §5).",
+  "vectors": [
+    {
+      "payload": {
+        "v": 1,
+        "seq": 1,
+        "occurred_at": "2026-11-27T00:00:00.000Z",
+        "actor": {
+          "id": null,
+          "username": "system"
+        },
+        "entity": {
+          "type": "household",
+          "id": "01936f00-0000-7000-8000-000000000001"
+        },
+        "scope": null,
+        "action": "system.chain_initialized",
+        "summary": "Audit chain started",
+        "diff": {
+          "before": null,
+          "after": {
+            "app_version": "0.1.0",
+            "household_id": "01936f00-0000-7000-8000-000000000001"
+          }
+        },
+        "meta": null,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "canonical": "{\"action\":\"system.chain_initialized\",\"actor\":{\"id\":null,\"username\":\"system\"},\"diff\":{\"after\":{\"app_version\":\"0.1.0\",\"household_id\":\"01936f00-0000-7000-8000-000000000001\"},\"before\":null},\"entity\":{\"id\":\"01936f00-0000-7000-8000-000000000001\",\"type\":\"household\"},\"meta\":null,\"occurred_at\":\"2026-11-27T00:00:00.000Z\",\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"scope\":null,\"seq\":1,\"summary\":\"Audit chain started\",\"v\":1}",
+      "entry_hash": "d3a74889eb1a0192d418a4b4ab8bd14ba490f3ae0e2201a6b2485ece70f77c98"
+    },
+    {
+      "payload": {
+        "v": 1,
+        "seq": 42,
+        "occurred_at": "2026-11-27T01:23:45.678Z",
+        "actor": {
+          "id": "01936f0e-0000-7000-8000-00000000000a",
+          "username": "sam"
+        },
+        "entity": {
+          "type": "vote",
+          "id": "01936f2a-0000-7000-8000-00000000002a"
+        },
+        "scope": {
+          "type": "project",
+          "id": "01936f11-0000-7000-8000-000000000011"
+        },
+        "action": "vote.changed",
+        "summary": "Sam changed vote on \"Lounge TV + wall mount\" from Hold to Approve with conditions (round 2)",
+        "diff": {
+          "before": {
+            "choice": "hold"
+          },
+          "after": {
+            "choice": "approve_with_conditions",
+            "rationale": "OK if cables go in the wall\nand the bracket is rated for 40 kg — café-grade 👍",
+            "amount_cents": -123456
+          }
+        },
+        "meta": {
+          "ip": "10.0.0.12",
+          "user_agent": "Mozilla/5.0",
+          "flags": [true, false, null, 0]
+        },
+        "prev_hash": "9f2caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "canonical": "{\"action\":\"vote.changed\",\"actor\":{\"id\":\"01936f0e-0000-7000-8000-00000000000a\",\"username\":\"sam\"},\"diff\":{\"after\":{\"amount_cents\":-123456,\"choice\":\"approve_with_conditions\",\"rationale\":\"OK if cables go in the wall\\nand the bracket is rated for 40 kg — café-grade 👍\"},\"before\":{\"choice\":\"hold\"}},\"entity\":{\"id\":\"01936f2a-0000-7000-8000-00000000002a\",\"type\":\"vote\"},\"meta\":{\"flags\":[true,false,null,0],\"ip\":\"10.0.0.12\",\"user_agent\":\"Mozilla/5.0\"},\"occurred_at\":\"2026-11-27T01:23:45.678Z\",\"prev_hash\":\"9f2caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"scope\":{\"id\":\"01936f11-0000-7000-8000-000000000011\",\"type\":\"project\"},\"seq\":42,\"summary\":\"Sam changed vote on \\\"Lounge TV + wall mount\\\" from Hold to Approve with conditions (round 2)\",\"v\":1}",
+      "entry_hash": "f8087c7ea58c99c105aaccc0ebc4efd35751bb786ee3b14a731ecd92ce09bc3f"
+    }
+  ]
+}

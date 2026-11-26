@@ -59,4 +59,16 @@ describe('serving the web app', () => {
     expect(res.headers['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
+
+  it('looks only in WEB_DIST_DIR when it is set', async () => {
+    const empty = mkdtempSync(join(tmpdir(), 'hha-web-empty-'));
+    const unbuilt = await buildApp({
+      config: loadConfig({ NODE_ENV: 'test', DB_PASSWORD: 'unused', WEB_DIST_DIR: empty }),
+      db: noDb,
+    });
+    const res = await unbuilt.inject({ method: 'GET', url: '/' });
+    expect(res.statusCode).toBe(404);
+    await unbuilt.close();
+    rmSync(empty, { recursive: true, force: true });
+  });
 });

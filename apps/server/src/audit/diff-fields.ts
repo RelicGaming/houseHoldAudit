@@ -1,0 +1,29 @@
+/**
+ * What may appear in an audit diff (Audit Log Spec §3). The log can never be edited, so
+ * each entity type names the fields it may record and everything else is left out.
+ * Never list a secret here: password hashes, TOTP secrets, recovery codes, session tokens.
+ */
+import type { AuditDiff } from '@hha/shared';
+
+const DIFF_FIELDS: Record<string, readonly string[]> = {
+  household: [
+    'household_id',
+    'app_version',
+    'name',
+    'currency',
+    'timezone',
+    'vote_rule',
+    'revote_enabled',
+    'revote_change_bps',
+    'default_split_mode',
+  ],
+  user: ['username', 'display_name', 'role', 'status', 'is_voting_member'],
+};
+
+export function allowedDiff(entityType: string, diff: AuditDiff): AuditDiff {
+  const allowed = DIFF_FIELDS[entityType];
+  if (!allowed) throw new Error(`no diff allow-list for entity type "${entityType}"`);
+  const pick = (side: AuditDiff['before']) =>
+    side && Object.fromEntries(Object.entries(side).filter(([field]) => allowed.includes(field)));
+  return { before: pick(diff.before), after: pick(diff.after) };
+}

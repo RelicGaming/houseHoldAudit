@@ -14,14 +14,18 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { setupRoutes } from './auth/setup-routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
+import { APP_VERSION } from './version.js';
 
-export const APP_VERSION = process.env.APP_VERSION ?? '0.1.0-dev';
+export { APP_VERSION };
 
 export interface AppDeps {
   config: AppConfig;
   db: Db;
+  /** Set while no admin exists; see auth/setup.ts. */
+  setupToken?: string | null;
 }
 
 function findWebDist(config: AppConfig): string | null {
@@ -53,7 +57,8 @@ const metaSchema = z.object({
   dateFormat: z.string(),
 });
 
-export async function buildApp({ config, db }: AppDeps) {
+export async function buildApp(deps: AppDeps) {
+  const { config, db } = deps;
   const app = Fastify({
     logger:
       config.NODE_ENV === 'test'
@@ -165,6 +170,8 @@ export async function buildApp({ config, db }: AppDeps) {
     timezone: config.TZ,
     dateFormat: config.APP_DATE_FORMAT,
   }));
+
+  await app.register(setupRoutes, { db, setupToken: deps.setupToken });
 
   const webDist = findWebDist(config);
   if (webDist) {

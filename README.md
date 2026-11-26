@@ -47,7 +47,7 @@ There's no sign-in yet, so to see the audit chain in action you can load a demo 
 docker compose run --rm -e NODE_ENV=development app node dist/seed.js
 ```
 
-Real households will use a one-time setup link instead, which arrives in Slice 1.
+Real households use the first-run setup instead: while there is no admin, the app prints a one-time link to its log at startup (`docker compose logs app`). The setup form that link opens is not built yet; until it is, send the token to `POST /api/v1/setup` with `token`, `householdName`, `username`, `displayName` and `password` (12 characters or more). Restarting the app replaces the link.
 
 ## How the pieces fit
 

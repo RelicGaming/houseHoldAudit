@@ -1,0 +1,34 @@
+{
+  "name": "householdaudit",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Self-hosted household finances, mortgage/offset tracking, project voting and a hash-chained audit log.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev:server": "npm run dev -w @hha/server",
+    "dev:web": "npm run dev -w @hha/web",
+    "build": "npm run build -w @hha/web && npm run build -w @hha/server",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:db": "sh scripts/test-with-db.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.15.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,186 @@
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import helmet from '@fastify/helmet';
+import fastifyStatic from '@fastify/static';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import { sql } from 'drizzle-orm';
+import Fastify from 'fastify';
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import type { AppConfig } from './config.js';
+import type { Db } from './db/client.js';
+
+export const APP_VERSION = process.env.APP_VERSION ?? '0.1.0-dev';
+
+export interface AppDeps {
+  config: AppConfig;
+  db: Db;
+}
+
+function findWebDist(config: AppConfig): string | null {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    config.WEB_DIST_DIR,
+    resolve(here, '../public'), // runtime image: /app/dist + /app/public
+    resolve(here, '../../web/dist'), // repo checkout: apps/server/src → apps/web/dist
+  ].filter((p): p is string => !!p);
+  return candidates.find((p) => existsSync(resolve(p, 'index.html'))) ?? null;
+}
+
+const healthSchema = z.object({
+  status: z.enum(['ok', 'degraded']),
+  version: z.string(),
+  db: z.enum(['ok', 'down']),
+  chain: z.enum(['ok', 'mismatch', 'unknown']),
+  head: z.object({ seq: z.number(), entry_hash: z.string() }).nullable(),
+});
+
+const metaSchema = z.object({
+  name: z.string(),
+  version: z.string(),
+  locale: z.string(),
+  currency: z.string(),
+  timezone: z.string(),
+  dateFormat: z.string(),
+});
+
+export async function buildApp({ config, db }: AppDeps) {
+  const app = Fastify({
+    logger:
+      config.NODE_ENV === 'test'
+        ? false
+        : {
+            level: config.LOG_LEVEL,
+            redact: [
+              'req.headers.cookie',
+              'req.headers.authorization',
+              'res.headers["set-cookie"]',
+            ],
+            ...(config.NODE_ENV === 'development'
+              ? { transport: { target: 'pino-pretty', options: { translateTime: 'SYS:HH:MM:ss' } } }
+              : {}),
+          },
+    // Trust exactly TRUST_PROXY reverse-proxy hops for the client IP (0 = none).
+    trustProxy: (_addr: string, hop: number) => hop < config.TRUST_PROXY,
+    bodyLimit: 1024 * 1024,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", ...(config.API_DOCS ? ["'unsafe-inline'"] : [])],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+    hsts: false, // TLS is terminated by your reverse proxy; let it set HSTS.
+  });
+
+  if (config.API_DOCS) {
+    await app.register(swagger, {
+      openapi: { info: { title: `${config.APP_NAME} API`, version: APP_VERSION } },
+      transform: jsonSchemaTransform,
+    });
+    await app.register(swaggerUi, { routePrefix: '/api/docs' });
+  }
+
+  // Liveness + a cheap chain sanity check: does the head point at the last row?
+  // (Full re-hashing verification arrives in Slice 1.)
+  app.get(
+    '/healthz',
+    { schema: { response: { 200: healthSchema, 503: healthSchema } } },
+    async (_req, reply) => {
+      try {
+        const rows = (await db.execute(sql`
+        SELECT h.seq::text AS head_seq, h.entry_hash AS head_hash,
+               l.seq::text AS last_seq, l.entry_hash AS last_hash
+          FROM audit_head h
+          LEFT JOIN LATERAL (SELECT seq, entry_hash FROM audit_log ORDER BY seq DESC LIMIT 1) l ON true
+         WHERE h.id = 1`)) as unknown as {
+          head_seq: string;
+          head_hash: string;
+          last_seq: string | null;
+          last_hash: string | null;
+        }[];
+        const r = rows[0];
+        if (!r)
+          return reply.code(503).send({
+            status: 'degraded',
+            version: APP_VERSION,
+            db: 'ok',
+            chain: 'unknown',
+            head: null,
+          });
+        const consistent =
+          r.last_seq === null
+            ? r.head_seq === '0'
+            : r.last_seq === r.head_seq && r.last_hash === r.head_hash;
+        const body = {
+          status: consistent ? ('ok' as const) : ('degraded' as const),
+          version: APP_VERSION,
+          db: 'ok' as const,
+          chain: consistent ? ('ok' as const) : ('mismatch' as const),
+          head: { seq: Number(r.head_seq), entry_hash: r.head_hash },
+        };
+        return reply.code(consistent ? 200 : 503).send(body);
+      } catch (err) {
+        app.log.error({ err }, 'health check failed');
+        return reply.code(503).send({
+          status: 'degraded',
+          version: APP_VERSION,
+          db: 'down',
+          chain: 'unknown',
+          head: null,
+        });
+      }
+    },
+  );
+
+  app.get('/api/v1/meta', { schema: { response: { 200: metaSchema } } }, async () => ({
+    name: config.APP_NAME,
+    version: APP_VERSION,
+    locale: config.APP_LOCALE,
+    currency: config.APP_CURRENCY,
+    timezone: config.TZ,
+    dateFormat: config.APP_DATE_FORMAT,
+  }));
+
+  const webDist = findWebDist(config);
+  if (webDist) {
+    await app.register(fastifyStatic, { root: webDist, wildcard: false, index: false });
+    app.log.info({ webDist }, 'serving web app');
+  } else {
+    app.log.warn('web app build not found; run `npm run build -w @hha/web` (API still works)');
+  }
+
+  // SPA fallback: unknown GETs outside /api get index.html; everything else is a JSON 404.
+  app.setNotFoundHandler((req, reply) => {
+    const path = req.url.split('?')[0] ?? '';
+    if (webDist && req.method === 'GET' && !path.startsWith('/api/') && path !== '/healthz') {
+      // Hashed asset files get long caching from @fastify/static; the shell must not be cached.
+      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+    }
+    return reply.code(404).send({ error: 'not_found', message: `${req.method} ${path} not found` });
+  });
+
+  return app;
+}

@@ -1,0 +1,111 @@
+/**
+ * Drizzle table definitions for typed queries. The source of truth for the database is the
+ * hand-written SQL in ../../migrations; keep these in step with it (a test checks the columns).
+ */
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  char,
+  customType,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const citext = customType<{ data: string }>({ dataType: () => 'citext' });
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+const inet = customType<{ data: string }>({ dataType: () => 'inet' });
+
+const ts = (name: string) => timestamp(name, { precision: 3, withTimezone: true, mode: 'date' });
+const id = () =>
+  uuid('id')
+    .primaryKey()
+    .default(sql`uuidv7()`);
+
+export const household = pgTable('household', {
+  id: id(),
+  singleton: boolean('singleton').notNull().default(true),
+  name: text('name').notNull(),
+  currency: char('currency', { length: 3 }).notNull().default('AUD'),
+  timezone: text('timezone').notNull().default('Australia/Brisbane'),
+  voteRule: text('vote_rule').notNull().default('unanimous'),
+  revoteEnabled: boolean('revote_enabled').notNull().default(true),
+  revoteChangeBps: integer('revote_change_bps').notNull().default(1000),
+  defaultSplitMode: text('default_split_mode').notNull().default('equal'),
+  defaultSplitBps: jsonb('default_split_bps'),
+  requireTotp: boolean('require_totp').notNull().default(false),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const users = pgTable('users', {
+  id: id(),
+  username: citext('username').notNull().unique(),
+  displayName: text('display_name').notNull(),
+  role: text('role').notNull().default('member'),
+  status: text('status').notNull().default('active'),
+  isVotingMember: boolean('is_voting_member').notNull().default(true),
+  passwordHash: text('password_hash').notNull(),
+  passwordChangedAt: ts('password_changed_at').notNull().defaultNow(),
+  totpSecretEnc: bytea('totp_secret_enc'),
+  totpEnabledAt: ts('totp_enabled_at'),
+  failedLogins: integer('failed_logins').notNull().default(0),
+  lockedUntil: ts('locked_until'),
+  lastLoginAt: ts('last_login_at'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  createdBy: uuid('created_by'),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  updatedBy: uuid('updated_by'),
+});
+
+export const sessions = pgTable('sessions', {
+  id: id(),
+  tokenHash: bytea('token_hash').notNull().unique(),
+  userId: uuid('user_id').notNull(),
+  createdAt: ts('created_at').notNull(),
+  lastSeenAt: ts('last_seen_at').notNull(),
+  expiresAt: ts('expires_at').notNull(),
+  revokedAt: ts('revoked_at'),
+  mfaPassed: boolean('mfa_passed').notNull(),
+  ip: inet('ip'),
+  userAgent: text('user_agent'),
+});
+
+export const totpRecoveryCodes = pgTable('totp_recovery_codes', {
+  id: id(),
+  userId: uuid('user_id').notNull(),
+  codeHash: text('code_hash').notNull(),
+  createdAt: ts('created_at').notNull(),
+  usedAt: ts('used_at'),
+});
+
+export const auditHead = pgTable('audit_head', {
+  id: smallint('id').primaryKey(),
+  seq: bigint('seq', { mode: 'number' }).notNull(),
+  entryHash: char('entry_hash', { length: 64 }).notNull(),
+  occurredAt: ts('occurred_at'),
+});
+
+export const auditLog = pgTable('audit_log', {
+  seq: bigint('seq', { mode: 'number' }).primaryKey(),
+  occurredAt: ts('occurred_at').notNull(),
+  actorUserId: uuid('actor_user_id'),
+  actorUsername: text('actor_username').notNull(),
+  entityType: text('entity_type').notNull(),
+  entityId: text('entity_id').notNull(),
+  scopeType: text('scope_type'),
+  scopeId: text('scope_id'),
+  action: text('action').notNull(),
+  summary: text('summary').notNull(),
+  diff: jsonb('diff').notNull(),
+  meta: jsonb('meta'),
+  prevHash: char('prev_hash', { length: 64 }).notNull(),
+  entryHash: char('entry_hash', { length: 64 }).notNull().unique(),
+  canonical: text('canonical').notNull(),
+  hashVersion: smallint('hash_version').notNull(),
+});

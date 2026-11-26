@@ -2,7 +2,13 @@ import { cpSync, mkdtempSync, appendFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { canonicalize, GENESIS_HASH, sha256Hex, type AuditPayload } from '@hha/shared';
+import {
+  canonicalize,
+  sha256Hex,
+  verifyAuditChain,
+  type AuditPayload,
+  type ExportedAuditEvent,
+} from '@hha/shared';
 import { appendAudit, SYSTEM_ACTOR } from '../src/audit/append.js';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
@@ -33,38 +39,36 @@ interface AuditRow {
   hash_version: number;
 }
 
-/** Re-checks the whole chain from the rows, independently of the triggers. */
+/** Loads the log as export-shaped events and runs the shared verifier over it. */
 async function verifyChain(sql: Sql): Promise<{ count: number }> {
   const rows = await sql<AuditRow[]>`
     SELECT *, to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS occurred_iso
       FROM audit_log ORDER BY seq`;
-  let prev = GENESIS_HASH;
-  for (const [i, r] of rows.entries()) {
-    expect(Number(r.seq)).toBe(i + 1);
-    expect(r.prev_hash).toBe(prev);
-    expect(await sha256Hex(r.canonical)).toBe(r.entry_hash);
-    const rebuilt: AuditPayload = {
-      v: 1,
-      seq: Number(r.seq),
-      occurred_at: r.occurred_iso,
-      actor: { id: r.actor_user_id, username: r.actor_username },
-      entity: { type: r.entity_type, id: r.entity_id },
-      scope: r.scope_type ? { type: r.scope_type, id: r.scope_id! } : null,
-      action: r.action,
-      summary: r.summary,
-      diff: r.diff,
-      meta: r.meta,
-      prev_hash: r.prev_hash,
-    };
-    expect(canonicalize(rebuilt)).toBe(r.canonical);
-    prev = r.entry_hash;
-  }
+  const events: ExportedAuditEvent[] = rows.map((r) => ({
+    v: 1,
+    seq: Number(r.seq),
+    occurred_at: r.occurred_iso,
+    actor: { id: r.actor_user_id, username: r.actor_username },
+    entity: { type: r.entity_type, id: r.entity_id },
+    scope: r.scope_type ? { type: r.scope_type, id: r.scope_id! } : null,
+    action: r.action,
+    summary: r.summary,
+    diff: r.diff,
+    meta: r.meta,
+    prev_hash: r.prev_hash,
+    canonical: r.canonical,
+    entry_hash: r.entry_hash,
+  }));
   const [head] = await sql<
     { seq: string; entry_hash: string }[]
   >`SELECT seq, entry_hash FROM audit_head`;
-  expect(Number(head!.seq)).toBe(rows.length);
-  expect(head!.entry_hash).toBe(prev);
-  return { count: rows.length };
+  const result = await verifyAuditChain(events, {
+    expectedHead: { seq: Number(head!.seq), entry_hash: head!.entry_hash },
+  });
+  expect(result.problems).toEqual([]);
+  expect(result.fromGenesis || events.length === 0).toBe(true);
+  expect(Number(head!.seq)).toBe(events.length);
+  return { count: result.checked };
 }
 
 describe.skipIf(!hasTestDb)('database guardrails (Postgres)', () => {

@@ -20,11 +20,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:db": "sh scripts/test-with-db.sh"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.15.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",

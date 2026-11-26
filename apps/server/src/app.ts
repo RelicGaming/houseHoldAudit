@@ -26,11 +26,13 @@ export interface AppDeps {
 
 function findWebDist(config: AppConfig): string | null {
   const here = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    config.WEB_DIST_DIR,
-    resolve(here, '../public'), // runtime image: /app/dist + /app/public
-    resolve(here, '../../web/dist'), // repo checkout: apps/server/src → apps/web/dist
-  ].filter((p): p is string => !!p);
+  // An explicit WEB_DIST_DIR is the only place looked, so a wrong setting is not masked.
+  const candidates = config.WEB_DIST_DIR
+    ? [config.WEB_DIST_DIR]
+    : [
+        resolve(here, '../public'), // runtime image: /app/dist + /app/public
+        resolve(here, '../../web/dist'), // repo checkout: apps/server/src → apps/web/dist
+      ];
   return candidates.find((p) => existsSync(resolve(p, 'index.html'))) ?? null;
 }
 
@@ -176,8 +178,10 @@ export async function buildApp({ config, db }: AppDeps) {
   app.setNotFoundHandler((req, reply) => {
     const path = req.url.split('?')[0] ?? '';
     if (webDist && req.method === 'GET' && !path.startsWith('/api/') && path !== '/healthz') {
-      // Hashed asset files get long caching from @fastify/static; the shell must not be cached.
-      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+      // The shell must be revalidated every time; sendFile would otherwise set its own header.
+      return reply
+        .header('Cache-Control', 'no-cache')
+        .sendFile('index.html', { cacheControl: false });
     }
     return reply.code(404).send({ error: 'not_found', message: `${req.method} ${path} not found` });
   });

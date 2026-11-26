@@ -6,5 +6,21 @@ export default defineConfig({
     // Database tests share one throwaway database, so run files one at a time.
     fileParallelism: false,
     testTimeout: 30_000,
+    coverage: {
+      provider: 'v8',
+      include: ['packages/*/src/**/*.ts', 'apps/server/src/**/*.ts'],
+      // Process entry points are exercised by the Docker end-to-end run, not unit tests.
+      exclude: ['apps/server/src/server.ts'],
+      reporter: ['text-summary', 'text', 'html'],
+      // Ratchet: these are floors, raised as coverage grows and never lowered (see CLAUDE.md).
+      // The shared package is pure logic and the audit chain lives there, so it is held higher.
+      thresholds: {
+        statements: 84,
+        branches: 76,
+        functions: 82,
+        lines: 87,
+        'packages/shared/src/**': { statements: 92, branches: 85, functions: 100, lines: 96 },
+      },
+    },
   },
 });

@@ -116,6 +116,22 @@ Other checks:
 npm run lint && npm run typecheck && npm run format:check
 ```
 
+### Test-first
+
+This project is built with **test-driven development**: write a failing test, make it pass with the least code, then refactor while everything stays green. Bug fixes start with a test that reproduces the bug. The full rules are in [CLAUDE.md](CLAUDE.md).
+
+Keep the tests running while you work:
+
+```bash
+npm run test:watch
+```
+
+CI enforces coverage floors that only ever go up. Check them locally with:
+
+```bash
+npm run test:db -- --coverage
+```
+
 Run the app locally: start a database (for example `docker compose up -d db migrate`), put `DB_HOST=localhost`, `DB_USER` and `DB_PASSWORD` in `.env`, publish the db port, then run `npm run dev:server` and `npm run dev:web`. Vite serves on port 5173 and passes `/api` through to port 8080.
 
 ## Configuration

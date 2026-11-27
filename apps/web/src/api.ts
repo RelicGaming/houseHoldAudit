@@ -29,7 +29,7 @@ async function readReply<T>(res: Response): Promise<T> {
   return data as T;
 }
 
-export type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export function createApi(fetchFn: typeof fetch = (...args) => fetch(...args)) {
   return async function api<T = unknown>(method: Method, url: string, body?: object): Promise<T> {

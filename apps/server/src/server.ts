@@ -4,6 +4,7 @@ import { createChainMonitor, msUntilLocalTime, scheduleDaily } from './audit/cha
 import { announceSetup } from './auth/setup.js';
 import { runBillSchedule } from './bills/schedule.js';
 import { loadConfig } from './config.js';
+import { closeVotes } from './projects/voting.js';
 import { createDb, createSql } from './db/client.js';
 
 async function main() {
@@ -16,11 +17,11 @@ async function main() {
   const app = await buildApp({ config, db, setupToken, monitor });
 
   let stopNightlyCheck = () => {};
-  let stopBillSchedule = () => {};
+  let stopDailyJobs = () => {};
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
     stopNightlyCheck();
-    stopBillSchedule();
+    stopDailyJobs();
     await app.close();
     await sql.end({ timeout: 5 });
     process.exit(0);
@@ -37,15 +38,16 @@ async function main() {
     () => msUntilLocalTime(new Date(), config.TZ, 3, 30),
   );
 
-  // Bill dates coming into view are added now and just after midnight.
-  const addBillDates = () =>
-    runBillSchedule(db, todayIn(config.TZ)).catch((err: unknown) =>
+  // Now and just after midnight: bill dates coming into view are added, and votes whose
+  // closing date has passed are settled.
+  const daily = async () => {
+    await runBillSchedule(db, todayIn(config.TZ)).catch((err: unknown) =>
       app.log.error({ err }, 'adding bill dates failed'),
     );
-  void addBillDates();
-  stopBillSchedule = scheduleDaily(addBillDates, () =>
-    msUntilLocalTime(new Date(), config.TZ, 0, 10),
-  );
+    await closeVotes(db).catch((err: unknown) => app.log.error({ err }, 'closing votes failed'));
+  };
+  void daily();
+  stopDailyJobs = scheduleDaily(daily, () => msUntilLocalTime(new Date(), config.TZ, 0, 10));
 }
 
 main().catch((err: unknown) => {

@@ -102,7 +102,9 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'priority',
     'owner_user_id',
     'voting_round',
+    'vote_closes_at',
   ],
+  vote: ['user_id', 'voting_round', 'choice', 'rationale'],
   task: [
     'title',
     'details',

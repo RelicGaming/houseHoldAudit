@@ -78,7 +78,7 @@ export function browser(app: App, options: { userAgent?: string } = {}) {
   let cookie: string | undefined;
 
   const send = async (
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     url: string,
     payload?: object,
     headers: Record<string, string> = {},

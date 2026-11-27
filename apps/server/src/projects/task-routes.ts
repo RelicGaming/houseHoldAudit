@@ -11,7 +11,7 @@ import { recordedTransaction } from '../db/ledger-tx.js';
 import { projectTasks, users } from '../db/schema.js';
 import { Refused, refusals, refuse } from '../http/errors.js';
 import { centsField, dateField, idParams } from '../http/fields.js';
-import { checkNotArchived, lockProject } from './routes.js';
+import { checkNotArchived, lockProject } from './lock.js';
 
 type TaskRow = typeof projectTasks.$inferSelect;
 

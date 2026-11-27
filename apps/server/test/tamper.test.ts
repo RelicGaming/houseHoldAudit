@@ -415,6 +415,13 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       await does('POST /api/v1/projects/:id/tasks/reorder', () =>
         alex.post(`${projectUrl}/tasks/reorder`, { taskIds: [second, taskId] }),
       );
+      await does('POST /api/v1/projects/:id/open-vote', () =>
+        alex.post(`${projectUrl}/open-vote`, {}),
+      );
+      await does('PUT /api/v1/projects/:id/votes/me', () =>
+        alex.send('PUT', `${projectUrl}/votes/me`, { choice: 'hold', rationale: 'Cost' }),
+      );
+      await does('POST /api/v1/projects/:id/withdraw', () => alex.post(`${projectUrl}/withdraw`));
       await does('POST /api/v1/projects/:id/status', () =>
         alex.post(`${projectUrl}/status`, { to: 'archived' }),
       );

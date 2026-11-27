@@ -7,6 +7,7 @@ import { useAction, useLoad } from '../use-load.js';
 import { ProjectForm } from './ProjectForm.js';
 import type { ProjectContext } from './Projects.js';
 import { Tasks } from './Tasks.js';
+import { Voting } from './Voting.js';
 
 export function ProjectDetail({ context, id }: { context: ProjectContext; id: string }) {
   const { api, members, categories, navigate } = context;
@@ -74,6 +75,8 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
           </div>
         )}
       </Card>
+
+      <Voting context={context} project={project} onChange={reload} />
 
       <Tasks context={context} projectId={id} locked={project.status === 'archived'} />
 

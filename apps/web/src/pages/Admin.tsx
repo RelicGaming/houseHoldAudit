@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { createApi } from '../api.js';
 import { bpsToPercent, percentToBps, sharesProblem } from '../forms.js';
 import { Accounts, Categories } from './AccountsAdmin.js';
+import { Loans } from './LoansAdmin.js';
 import { Button, Card, ErrorText, Field, selectStyle } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
 
@@ -276,6 +277,7 @@ export function Admin({ api, myId }: { api: Api; myId: string }) {
       <People api={api} myId={myId} people={people} reload={load} />
       {settings && <Household api={api} initial={settings} people={people} reload={load} />}
       <Accounts api={api} people={people} />
+      <Loans api={api} />
       <Categories api={api} />
     </div>
   );

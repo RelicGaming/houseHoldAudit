@@ -28,6 +28,7 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'last4',
     'opening_balance_cents',
     'opening_date',
+    'linked_loan_id',
     'archived',
   ],
   category: ['name', 'applies_to', 'archived'],
@@ -75,6 +76,20 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'description',
   ],
   attachment: ['sha256', 'original_name', 'mime_type', 'size_bytes', 'entry_id', 'link_id'],
+  loan: [
+    'account_id',
+    'lender',
+    'original_principal_cents',
+    'settlement_date',
+    'term_months',
+    'repayment_type',
+    'repayment_frequency',
+    'scheduled_repayment_cents',
+    'effective_date',
+    'rate_bps',
+    'note',
+  ],
+  account_statement: ['account_id', 'statement_date', 'balance_cents'],
   // Downloads and checks of the log itself.
   audit: [
     'format',

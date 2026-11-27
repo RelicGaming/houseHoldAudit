@@ -162,6 +162,8 @@ The **Money** page is the ledger of expenses, refunds and income. Each cost is s
 
 **Bills** are recurring (weekly to yearly) or one-off. Their due dates are added as they come into view, 60 days ahead and always at least the next one, at startup and just after midnight. **Pay** adds the payment to the ledger and marks the date paid or part paid; reversing the payment reopens it. A date can be skipped with a reason or given a different amount. To change *when* a bill falls due, switch it off and add a new one.
 
+Admins set up the **home loan** (and every rate it has had) on the Admin page. The mortgage tab shows the loan, the offset and the **net** balance interest is charged on, with an *estimate* of this month's interest and what the offset saves. Type in balances from real **statements** to see how far the ledger is from the bank, and close a gap with an adjustment that stays visible in the ledger. A balance is the account's opening balance plus everything dated from the opening date on.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

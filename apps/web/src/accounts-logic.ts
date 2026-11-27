@@ -22,6 +22,7 @@ export interface Account {
   openingBalanceCents: number;
   openingDate: string;
   tracksBalance: boolean;
+  linkedLoanId: string | null;
   archived: boolean;
 }
 

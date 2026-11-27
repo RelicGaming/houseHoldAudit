@@ -358,6 +358,38 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         alex.post(`/api/v1/bill-instances/${nextDue.id}/skip`, { reason: 'Waived' }),
       );
 
+      const loan = await does('POST /api/v1/loans', () =>
+        alex.post('/api/v1/loans', {
+          accountId: loanId,
+          lender: 'Bank',
+          originalPrincipalCents: 1_000_000,
+          settlementDate: '2024-01-01',
+          termMonths: 360,
+          repaymentType: 'principal_and_interest',
+          repaymentFrequency: 'monthly',
+          scheduledRepaymentCents: 1000,
+        }),
+      );
+      const loanRowId: string = JSON.parse(loan.body).loan.id;
+      await does('PATCH /api/v1/loans/:id', () =>
+        alex.patch(`/api/v1/loans/${loanRowId}`, { lender: 'Other' }),
+      );
+      await does('POST /api/v1/loans/:id/rates', () =>
+        alex.post(`/api/v1/loans/${loanRowId}/rates`, {
+          effectiveDate: '2026-01-01',
+          rateBps: 600,
+        }),
+      );
+      const statement = await does('POST /api/v1/accounts/:id/statements', () =>
+        alex.post(`/api/v1/accounts/${accountId}/statements`, {
+          statementDate: '2026-11-30',
+          balanceCents: 1,
+        }),
+      );
+      await does('POST /api/v1/statements/:id/adjust', () =>
+        alex.post(`/api/v1/statements/${JSON.parse(statement.body).statement.id}/adjust`),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

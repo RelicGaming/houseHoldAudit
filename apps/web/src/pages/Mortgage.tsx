@@ -16,6 +16,7 @@ import { useAction, type Api } from '../use-load.js';
 import { field, useSubmit } from '../use-submit.js';
 import type { Choices } from './EntryForm.js';
 import { useChoices } from './Money.js';
+import { MortgageSummary } from './MortgageSummary.js';
 import { RecordHistory } from './RecordHistory.js';
 
 const options = (accounts: Choices['accounts']) =>
@@ -251,6 +252,13 @@ export function Mortgage({ api, timezone }: { api: Api; timezone: string }) {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Mortgage & offset</h1>
+      {ready && (
+        <MortgageSummary
+          api={api}
+          accounts={choices.accounts}
+          version={`${rows.length}-${rows[0]?.id ?? ''}`}
+        />
+      )}
       {!ready ? (
         <p className="text-sm">
           An admin needs to add the loan and offset accounts on the Admin page first.

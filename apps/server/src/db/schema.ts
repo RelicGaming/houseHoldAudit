@@ -132,6 +132,7 @@ export const accounts = pgTable('accounts', {
   openingBalanceCents: cents('opening_balance_cents').notNull().default(0),
   openingDate: day('opening_date').notNull(),
   tracksBalance: boolean('tracks_balance').notNull(),
+  linkedLoanId: uuid('linked_loan_id'),
   archivedAt: ts('archived_at'),
   ...stamps,
 });
@@ -229,4 +230,36 @@ export const billInstances = pgTable('bill_instances', {
   status: text('status').notNull().default('upcoming'),
   skipReason: text('skip_reason'),
   ...stamps,
+});
+
+export const loans = pgTable('loans', {
+  id: id(),
+  accountId: uuid('account_id').notNull().unique(),
+  lender: text('lender').notNull(),
+  originalPrincipalCents: cents('original_principal_cents').notNull(),
+  settlementDate: day('settlement_date').notNull(),
+  termMonths: integer('term_months').notNull(),
+  repaymentType: text('repayment_type').notNull(),
+  repaymentFrequency: text('repayment_frequency').notNull(),
+  scheduledRepaymentCents: cents('scheduled_repayment_cents').notNull(),
+  ...stamps,
+});
+
+export const loanRates = pgTable('loan_rates', {
+  id: id(),
+  loanId: uuid('loan_id').notNull(),
+  effectiveDate: day('effective_date').notNull(),
+  rateBps: integer('rate_bps').notNull(),
+  note: text('note').notNull().default(''),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  createdBy: uuid('created_by'),
+});
+
+export const accountStatements = pgTable('account_statements', {
+  id: id(),
+  accountId: uuid('account_id').notNull(),
+  statementDate: day('statement_date').notNull(),
+  balanceCents: cents('balance_cents').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  createdBy: uuid('created_by'),
 });

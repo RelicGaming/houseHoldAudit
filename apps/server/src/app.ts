@@ -27,6 +27,8 @@ import { categoryRoutes } from './categories/routes.js';
 import { entryRoutes } from './entries/routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
+import { loanRoutes } from './loans/routes.js';
+import { statementRoutes } from './loans/statement-routes.js';
 import { mortgageRoutes } from './mortgage/routes.js';
 import { householdRoutes } from './household/routes.js';
 import { registerGuards } from './http/guards.js';
@@ -213,6 +215,8 @@ export async function buildApp(deps: AppDeps) {
   await app.register(mortgageRoutes, { db });
   await app.register(attachmentRoutes, { db, config });
   await app.register(billRoutes, { db, config });
+  await app.register(loanRoutes, { db, config });
+  await app.register(statementRoutes, { db, config });
 
   const webDist = findWebDist(config);
   if (webDist) {

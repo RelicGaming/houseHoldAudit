@@ -1,7 +1,9 @@
 /** A project as the API shows it, and as the audit log records it. */
+import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { PROJECT_STATUSES, type ProjectStatus } from '@hha/shared';
 import type { Recorded } from '../audit/changes.js';
+import type { Db } from '../db/client.js';
 import type { projects } from '../db/schema.js';
 
 export type ProjectRow = typeof projects.$inferSelect;
@@ -20,11 +22,29 @@ export const projectSchema = z.object({
   priority,
   ownerUserId: z.string(),
   votingRound: z.number(),
+  /** From the ledger: spending linked to it, less money back and reversals. */
+  actualCostCents: z.number(),
   voteClosesAt: z.string().nullable(),
   decidedAt: z.string().nullable(),
 });
 
-export const toProject = (row: ProjectRow): z.infer<typeof projectSchema> => ({
+/** Actual cost by project, for the projects that have any. */
+export async function actualCosts(db: Db): Promise<Map<string, number>> {
+  const rows = (await db.execute(
+    sql`SELECT project_id, actual_cents::text AS cents FROM v_project_actual_cost`,
+  )) as unknown as { project_id: string; cents: string }[];
+  return new Map(rows.map((r) => [r.project_id, Number(r.cents)]));
+}
+
+export async function viewProject(db: Db, row: ProjectRow) {
+  return toProject(row, (await actualCosts(db)).get(row.id) ?? 0);
+}
+
+export const toProject = (
+  row: ProjectRow,
+  actualCostCents: number,
+): z.infer<typeof projectSchema> => ({
+  actualCostCents,
   id: row.id,
   title: row.title,
   categoryId: row.categoryId,

@@ -12,7 +12,7 @@ import {
   type Member,
 } from '../money-logic.js';
 import type { User } from '../screens.js';
-import { Button, Card, ErrorText, Field, Select } from '../ui.js';
+import { Button, Card, ErrorText, Field, Select, selectStyle } from '../ui.js';
 import { useAction, useLoad, type Api } from '../use-load.js';
 import { field } from '../use-submit.js';
 import { EntryForm, type Choices } from './EntryForm.js';
@@ -23,7 +23,9 @@ export function useChoices(api: Api): Choices {
   const accounts = useLoad<{ accounts: Account[] }>(api, '/api/v1/accounts');
   const categories = useLoad<{ categories: Category[] }>(api, '/api/v1/categories');
   const members = useLoad<{ members: Member[] }>(api, '/api/v1/members');
+  const projects = useLoad<{ projects: Choices['projects'] }>(api, '/api/v1/projects');
   return {
+    projects: projects.data?.projects ?? [],
     accounts: accounts.data?.accounts ?? [],
     categories: categories.data?.categories ?? [],
     members: members.data?.members ?? [],
@@ -112,6 +114,11 @@ function Row(props: {
             {entry.paidByUserId && ` · paid by ${name(entry.paidByUserId)}`}
           </span>
           {entry.description && <span className="block text-xs">{entry.description}</span>}
+          {entry.projectId && (
+            <span className="block text-xs text-slate-500">
+              Project: {choices.projects.find((p) => p.id === entry.projectId)?.title ?? '…'}
+            </span>
+          )}
           {entry.splits.length > 0 && (
             <span className="block text-xs text-slate-500">
               {entry.splits
@@ -153,6 +160,26 @@ function Row(props: {
               Reverse
             </Button>
           </>
+        )}
+        {entry.kind !== 'reversal' && choices.projects.length > 0 && (
+          <select
+            aria-label="Project"
+            className={selectStyle}
+            value={entry.projectId ?? ''}
+            onChange={(e) => {
+              const projectId = e.target.value || null;
+              act(() => api('PATCH', `/api/v1/entries/${entry.id}`, { projectId }));
+            }}
+          >
+            <option value="">No project</option>
+            {choices.projects
+              .filter((p) => p.status !== 'archived' || p.id === entry.projectId)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+          </select>
         )}
         <Button kind="quiet" onClick={() => toggle('notes')}>
           Notes

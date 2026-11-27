@@ -45,6 +45,7 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'category_id',
     'splits',
     'bill_instance_id',
+    'project_id',
   ],
   bill: [
     'name',

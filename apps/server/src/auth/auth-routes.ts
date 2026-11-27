@@ -1,60 +1,38 @@
 import { eq } from 'drizzle-orm';
-import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { AppConfig } from '../config.js';
 import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
-import { sessionCookie } from '../http/cookies.js';
 import { errorBody } from '../http/errors.js';
 import { clientOf } from '../http/guards.js';
-import { createRateLimiter } from '../http/rate-limit.js';
 import { appendAuthEvent } from './events.js';
-import { hashPassword, MAX_PASSWORD_LENGTH, passwordProblem, verifyPassword } from './password.js';
+import { hashPassword, passwordProblem, verifyPassword } from './password.js';
+import { passwordField, userSchema, type AuthHelpers } from './route-helpers.js';
 import { listSessions, revokeAllSessions, revokeSession } from './sessions.js';
 import { signIn } from './sign-in.js';
 
-const userSchema = z.object({
-  id: z.string(),
-  username: z.string(),
-  displayName: z.string(),
-  role: z.enum(['admin', 'member']),
-});
-const password = z.string().min(1).max(MAX_PASSWORD_LENGTH);
-
-export const authRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = async (
-  app,
-  { db, config },
-) => {
-  const attempts = createRateLimiter({ max: 10, windowMs: 60_000 });
-
-  /** Replies 429 and returns true when this address has tried too often. */
-  const tooMany = (req: FastifyRequest, reply: FastifyReply) => {
-    const wait = attempts.take(req.ip);
-    if (!wait) return false;
-    void reply
-      .code(429)
-      .header('retry-after', wait)
-      .send({ error: 'rate_limited', message: `Too many attempts. Wait ${wait} seconds.` });
-    return true;
-  };
-
-  const setCookie = (req: FastifyRequest, reply: FastifyReply, token: string) => {
-    const secure =
-      config.COOKIE_SECURE === 'auto'
-        ? req.protocol === 'https' || !!req.headers.origin?.startsWith('https:')
-        : config.COOKIE_SECURE === 'true';
-    const maxAgeSeconds = token ? config.SESSION_MAX_DAYS * 86_400 : 0;
-    void reply.header('set-cookie', sessionCookie(token, { maxAgeSeconds, secure }));
-  };
+export const authRoutes: FastifyPluginAsyncZod<{
+  db: Db;
+  config: AppConfig;
+  helpers: AuthHelpers;
+}> = async (app, { db, config, helpers }) => {
+  const { tooMany, setCookie } = helpers;
 
   app.post(
     '/api/v1/auth/login',
     {
       config: { access: 'public' },
       schema: {
-        body: z.object({ username: z.string().min(1).max(64), password }),
-        response: { 200: z.object({ user: userSchema }), 401: errorBody, 429: errorBody },
+        body: z.object({ username: z.string().min(1).max(64), password: passwordField }),
+        response: {
+          200: z.union([
+            z.object({ mfaRequired: z.literal(true) }),
+            z.object({ user: userSchema }),
+          ]),
+          401: errorBody,
+          429: errorBody,
+        },
       },
     },
     async (req, reply) => {
@@ -68,17 +46,27 @@ export const authRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
         });
       }
       setCookie(req, reply, result.token);
-      return { user: result.user };
+      return result.mfaRequired ? { mfaRequired: true as const } : { user: result.user };
     },
   );
 
   app.get(
     '/api/v1/auth/me',
-    { schema: { response: { 200: z.object({ user: userSchema }) } } },
-    async (req) => ({ user: req.auth!.user }),
+    {
+      config: { allow: ['needs-enrolment'] },
+      schema: {
+        response: { 200: z.object({ user: userSchema, totpEnrolmentRequired: z.boolean() }) },
+      },
+    },
+    async (req) => ({
+      user: req.auth!.user,
+      totpEnrolmentRequired: req.auth!.stage === 'needs-enrolment',
+    }),
   );
 
-  app.post('/api/v1/auth/logout', async (req, reply) => {
+  const anyStage = { config: { allow: ['needs-code' as const, 'needs-enrolment' as const] } };
+
+  app.post('/api/v1/auth/logout', anyStage, async (req, reply) => {
     const { user, sessionId } = req.auth!;
     await db.transaction(async (tx) => {
       await revokeSession(tx, user.id, sessionId);
@@ -95,7 +83,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
 
   app.get('/api/v1/auth/sessions', async (req) => {
     const { user, sessionId } = req.auth!;
-    const rows = await listSessions(db, user.id, config.SESSION_IDLE_DAYS);
+    const rows = await listSessions(db, user, config.SESSION_IDLE_DAYS);
     return { sessions: rows.map((s) => ({ ...s, current: s.id === sessionId })) };
   });
 
@@ -142,7 +130,7 @@ export const authRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
     '/api/v1/auth/password',
     {
       schema: {
-        body: z.object({ currentPassword: password, newPassword: z.string().max(1024) }),
+        body: z.object({ currentPassword: passwordField, newPassword: z.string().max(1024) }),
         response: { 204: z.null(), 400: errorBody, 403: errorBody, 429: errorBody },
       },
     },

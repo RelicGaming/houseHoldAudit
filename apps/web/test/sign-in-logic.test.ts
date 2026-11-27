@@ -4,7 +4,13 @@ import { describeDevice } from '../src/devices.js';
 import { newPasswordProblem, setupTokenFromHash } from '../src/forms.js';
 import { screenFor } from '../src/screens.js';
 
-const alex = { id: '1', username: 'alex', displayName: 'Alex', role: 'admin' as const };
+const alex = {
+  id: '1',
+  username: 'alex',
+  displayName: 'Alex',
+  role: 'admin' as const,
+  totpEnabled: false,
+};
 
 describe('which screen to show', () => {
   const at = (path: string, extra: object = {}) =>

@@ -15,6 +15,8 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authRoutes } from './auth/auth-routes.js';
+import { createAuthHelpers } from './auth/route-helpers.js';
+import { totpRoutes } from './auth/totp-routes.js';
 import { setupRoutes } from './auth/setup-routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
@@ -181,7 +183,9 @@ export async function buildApp(deps: AppDeps) {
   );
 
   await app.register(setupRoutes, { db, setupToken: deps.setupToken });
-  await app.register(authRoutes, { db, config });
+  const helpers = createAuthHelpers(config);
+  await app.register(authRoutes, { db, config, helpers });
+  await app.register(totpRoutes, { db, config, helpers });
 
   const webDist = findWebDist(config);
   if (webDist) {

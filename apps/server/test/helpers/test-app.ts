@@ -1,4 +1,5 @@
 /** The app on a throwaway database, plus a browser-like client that keeps its cookie. */
+import { randomBytes } from 'node:crypto';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { createDb, createSql, type Db, type Sql } from '../../src/db/client.js';
@@ -30,7 +31,12 @@ export async function startTestApp(env: Record<string, string> = {}): Promise<Te
   const passwords = Object.fromEntries(
     seeded!.credentials.map((c) => [c.username, c.password]),
   ) as TestApp['passwords'];
-  const config = loadConfig({ NODE_ENV: 'test', DB_PASSWORD: 'unused', ...env });
+  const config = loadConfig({
+    NODE_ENV: 'test',
+    DB_PASSWORD: 'unused',
+    APP_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+    ...env,
+  });
   const app = await buildApp({ config, db });
   return {
     app,

@@ -3,9 +3,10 @@ export interface User {
   username: string;
   displayName: string;
   role: 'admin' | 'member';
+  totpEnabled: boolean;
 }
 
-export type Screen = 'loading' | 'setup' | 'sign-in' | 'home' | 'settings';
+export type Screen = 'loading' | 'setup' | 'sign-in' | 'enrol' | 'home' | 'settings';
 
 export function screenFor(state: {
   path: string;
@@ -13,10 +14,13 @@ export function screenFor(state: {
   setupRequired: boolean | null;
   /** Undefined until known; null when signed out. */
   user: User | null | undefined;
+  /** The household requires two-factor and this person has not set it up. */
+  mustEnrol?: boolean;
 }): Screen {
   if (state.setupRequired === null) return 'loading';
   if (state.setupRequired) return 'setup';
   if (state.user === undefined) return 'loading';
   if (state.user === null) return 'sign-in';
+  if (state.mustEnrol) return 'enrol';
   return state.path === '/settings' ? 'settings' : 'home';
 }

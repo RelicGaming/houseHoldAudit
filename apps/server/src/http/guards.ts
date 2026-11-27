@@ -10,7 +10,7 @@ import { readCookie, SESSION_COOKIE } from './cookies.js';
 
 declare module 'fastify' {
   interface FastifyContextConfig {
-    access?: 'public' | 'member';
+    access?: 'public' | 'member' | 'admin';
     /** Half-finished sign-ins that may use this route too. */
     allow?: Exclude<Stage, 'full'>[];
   }
@@ -59,6 +59,9 @@ export function registerGuards(
     }
 
     const { stage } = req.auth;
+    if (req.routeOptions.config.access === 'admin' && req.auth.user.role !== 'admin') {
+      return reply.code(403).send({ error: 'admin_only', message: 'Only an admin can do that.' });
+    }
     if (stage === 'full' || req.routeOptions.config.allow?.includes(stage)) return;
     if (stage === 'needs-code') {
       return reply

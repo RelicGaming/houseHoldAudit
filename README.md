@@ -145,6 +145,8 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 - Settings → *My devices* signs out a lost phone or all other devices.
 - Five wrong passwords in a row pause that account for a minute, doubling up to 15. One address may try 10 times a minute. Behind a reverse proxy, set `TRUST_PROXY` so each person counts as their own address.
 - Scripts that change anything must send an `Origin` header matching the app's address.
+- Admins add people under *Admin*. The app makes a one-time password to pass on; people are disabled, never deleted. The household always keeps at least one active admin.
+- If someone with two-factor loses both their phone and their recovery codes, there is no admin reset yet.
 
 ## Roadmap
 

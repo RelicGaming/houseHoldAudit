@@ -65,7 +65,13 @@ export function Shell(props: {
                 `rounded-md px-3 py-1.5 text-sm ${active ? 'bg-brand-50 font-medium text-brand-800 dark:bg-slate-800 dark:text-white' : ''}`,
             )}
           </nav>
-          <a {...link('/settings')} className="ml-auto text-sm underline-offset-2 hover:underline">
+          <span className="ml-auto" />
+          {user.role === 'admin' && (
+            <a {...link('/admin')} className="text-sm underline-offset-2 hover:underline">
+              Admin
+            </a>
+          )}
+          <a {...link('/settings')} className="text-sm underline-offset-2 hover:underline">
             {user.displayName}
           </a>
           <Button kind="quiet" onClick={props.onSignOut}>

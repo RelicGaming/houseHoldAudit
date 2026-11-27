@@ -6,7 +6,7 @@ export interface User {
   totpEnabled: boolean;
 }
 
-export type Screen = 'loading' | 'setup' | 'sign-in' | 'enrol' | 'home' | 'settings';
+export type Screen = 'loading' | 'setup' | 'sign-in' | 'enrol' | 'home' | 'settings' | 'admin';
 
 export function screenFor(state: {
   path: string;
@@ -22,5 +22,7 @@ export function screenFor(state: {
   if (state.user === undefined) return 'loading';
   if (state.user === null) return 'sign-in';
   if (state.mustEnrol) return 'enrol';
-  return state.path === '/settings' ? 'settings' : 'home';
+  if (state.path === '/settings') return 'settings';
+  if (state.path === '/admin' && state.user.role === 'admin') return 'admin';
+  return 'home';
 }

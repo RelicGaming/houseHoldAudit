@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, type Method } from './api.js';
+import { Admin } from './pages/Admin.js';
 import { Home } from './pages/Home.js';
 import { Settings } from './pages/Settings.js';
 import { Setup } from './pages/Setup.js';
@@ -108,7 +109,9 @@ export function App() {
       navigate={navigate}
       onSignOut={signOut}
     >
-      {screen === 'settings' ? (
+      {screen === 'admin' ? (
+        <Admin api={signedInApi} myId={user.id} />
+      ) : screen === 'settings' ? (
         <Settings
           api={signedInApi}
           timezone={timezone}

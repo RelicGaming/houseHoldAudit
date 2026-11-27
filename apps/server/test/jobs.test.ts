@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config.js';
-import { startJobs } from '../src/jobs.js';
+import { repeatEvery, startJobs } from '../src/jobs.js';
 
 const HOUR = 3_600_000;
 
@@ -113,5 +113,39 @@ describe('when the jobs run', () => {
 
   it.each(['24:00', '3:30', '03:60', 'noon'])('refuses %s', (time) => {
     expect(() => load({ CHAIN_CHECK_TIME: time })).toThrow(/CHAIN_CHECK_TIME/);
+  });
+});
+
+describe('work repeated every few seconds', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('never overlaps itself, survives a failure and stops when told', async () => {
+    let started = 0;
+    let finish = () => {};
+    const errors: unknown[] = [];
+    const stop = repeatEvery(
+      () => {
+        started += 1;
+        if (started === 1) return new Promise<void>((resolve) => (finish = resolve));
+        return Promise.reject(new Error('database away'));
+      },
+      1000,
+      (err) => errors.push(err),
+    );
+
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(started).toBe(1);
+    finish();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(started).toBe(3);
+    expect(errors).toHaveLength(2);
+    stop();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(started).toBe(3);
   });
 });

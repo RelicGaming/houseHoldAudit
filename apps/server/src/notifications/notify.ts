@@ -1,18 +1,18 @@
-/** Putting something in people's inboxes, inside the transaction of whatever happened. */
-import { and, eq, inArray, ne } from 'drizzle-orm';
+/**
+ * Putting something in people's inboxes, and queueing it for their channels, inside the
+ * transaction of whatever happened. Sending comes afterwards (send.ts), so a push that fails
+ * never holds up a change.
+ */
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.js';
-import { notifications, users } from '../db/schema.js';
-
-export const EVENTS = [
-  'vote_needed',
-  'vote_decided',
-  'bill_due',
-  'bill_overdue',
-  'note_question',
-  'note_change_request',
-  'chain_verify_failed',
-] as const;
-export type NotificationEvent = (typeof EVENTS)[number];
+import {
+  notificationChannels,
+  notificationDeliveries,
+  notifications,
+  users,
+} from '../db/schema.js';
+import type { NotificationEvent } from './events.js';
+import { prefsOf } from './prefs.js';
 
 export interface Notice {
   event: NotificationEvent;
@@ -42,6 +42,10 @@ export async function notify(
       ),
     );
   if (people.length === 0) return 0;
+  const pref = await prefsOf(
+    db,
+    people.map((p) => p.id),
+  );
   const added = await db
     .insert(notifications)
     .values(
@@ -52,10 +56,31 @@ export async function notify(
         body: notice.body ?? '',
         link: notice.link,
         dedupeKey: notice.key,
+        inApp: pref(p.id, notice.event).inApp,
       })),
     )
     .onConflictDoNothing()
-    .returning({ id: notifications.id });
+    .returning({ id: notifications.id, userId: notifications.userId });
+  if (added.length === 0) return 0;
+
+  const channels = await db
+    .select()
+    .from(notificationChannels)
+    .where(and(eq(notificationChannels.enabled, true), isNull(notificationChannels.removedAt)));
+  for (const channel of channels) {
+    const wants = channel.type === 'ntfy' ? 'ntfy' : 'homeAssistant';
+    // A person's channel carries only their own; the household's, what anyone wants pushed.
+    const first = added.find(
+      (n) =>
+        (channel.userId === null || channel.userId === n.userId) &&
+        pref(n.userId, notice.event)[wants],
+    );
+    if (!first) continue;
+    await db
+      .insert(notificationDeliveries)
+      .values({ notificationId: first.id, channelId: channel.id, dedupeKey: notice.key })
+      .onConflictDoNothing();
+  }
   return added.length;
 }
 

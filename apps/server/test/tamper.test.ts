@@ -134,10 +134,14 @@ describe.skipIf(!hasTestDb)('tampering with the database', () => {
 });
 
 /**
- * Marking your own inbox as read changes nothing the household records, so it is not audited
- * (Data Model: Notifications).
+ * Marking your own inbox as read, and sending a test message, change nothing the household
+ * records, so they are not audited (Data Model: Notifications).
  */
-const PRIVATE = ['POST /api/v1/notifications/:id/read', 'POST /api/v1/notifications/read-all'];
+const PRIVATE = [
+  'POST /api/v1/notifications/:id/read',
+  'POST /api/v1/notifications/read-all',
+  'POST /api/v1/notification-channels/:id/test',
+];
 
 describe.skipIf(!hasTestDb)('every route that changes something', () => {
   const routes: string[] = [];
@@ -430,6 +434,26 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       await does('POST /api/v1/projects/:id/withdraw', () => alex.post(`${projectUrl}/withdraw`));
       await does('POST /api/v1/projects/:id/status', () =>
         alex.post(`${projectUrl}/status`, { to: 'archived' }),
+      );
+
+      const channel = await does('POST /api/v1/notification-channels', () =>
+        alex.post('/api/v1/notification-channels', {
+          type: 'home_assistant',
+          name: 'Home',
+          serverUrl: 'http://ha.example',
+          webhookId: 'hook-secret-123',
+        }),
+      );
+      secrets.push('hook-secret-123');
+      const channelUrl = `/api/v1/notification-channels/${JSON.parse(channel.body).channel.id}`;
+      await does('PATCH /api/v1/notification-channels/:id', () =>
+        alex.patch(channelUrl, { enabled: false }),
+      );
+      await does('DELETE /api/v1/notification-channels/:id', () => alex.del(channelUrl));
+      await does('PUT /api/v1/notifications/prefs', () =>
+        alex.send('PUT', '/api/v1/notifications/prefs', {
+          prefs: [{ event: 'bill_due', inApp: true, ntfy: false, homeAssistant: false }],
+        }),
       );
 
       // First-run setup needs a database that has no admin yet.

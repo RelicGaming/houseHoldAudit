@@ -12,6 +12,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -339,4 +340,40 @@ export const notifications = pgTable('notifications', {
   dedupeKey: text('dedupe_key').notNull(),
   createdAt: ts('created_at').notNull().defaultNow(),
   readAt: ts('read_at'),
+  inApp: boolean('in_app').notNull().default(true),
+});
+
+export const notificationChannels = pgTable('notification_channels', {
+  id: id(),
+  type: text('type').notNull(),
+  name: text('name').notNull(),
+  configEnc: bytea('config_enc').notNull(),
+  userId: uuid('user_id'),
+  enabled: boolean('enabled').notNull().default(true),
+  removedAt: ts('removed_at'),
+  ...stamps,
+});
+
+export const notificationPrefs = pgTable(
+  'notification_prefs',
+  {
+    userId: uuid('user_id').notNull(),
+    event: text('event').notNull(),
+    inApp: boolean('in_app').notNull(),
+    ntfy: boolean('ntfy').notNull(),
+    homeAssistant: boolean('home_assistant').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.event] })],
+);
+
+export const notificationDeliveries = pgTable('notification_deliveries', {
+  id: id(),
+  notificationId: uuid('notification_id').notNull(),
+  channelId: uuid('channel_id').notNull(),
+  dedupeKey: text('dedupe_key').notNull(),
+  status: text('status').notNull().default('pending'),
+  attempts: integer('attempts').notNull().default(0),
+  lastError: text('last_error'),
+  nextAttemptAt: ts('next_attempt_at').notNull().defaultNow(),
+  sentAt: ts('sent_at'),
 });

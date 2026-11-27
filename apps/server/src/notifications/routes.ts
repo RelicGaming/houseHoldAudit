@@ -1,14 +1,38 @@
-/** Your own inbox. Reading it changes nothing the household records, so it is not audited. */
+/**
+ * Your own inbox and choices. Reading the inbox changes nothing the household records, so it
+ * is not audited; changing where you get things is.
+ */
 import { and, count, desc, eq, isNull } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import type { Db } from '../db/client.js';
-import { notifications } from '../db/schema.js';
+import { changedFields, type Recorded } from '../audit/changes.js';
+import type { Db, Tx } from '../db/client.js';
+import { recordedTransaction } from '../db/ledger-tx.js';
+import { notificationPrefs, notifications } from '../db/schema.js';
 import { errorBody } from '../http/errors.js';
 import { idParams } from '../http/fields.js';
-import { EVENTS, type NotificationEvent } from './notify.js';
+import { EVENTS, type NotificationEvent } from './events.js';
+import { prefsOf } from './prefs.js';
 
 const SHOWN = 50;
+
+const pref = z.object({
+  event: z.enum(EVENTS),
+  inApp: z.boolean(),
+  ntfy: z.boolean(),
+  homeAssistant: z.boolean(),
+});
+const prefList = z.object({ prefs: z.array(pref) });
+
+async function listPrefs(db: Db | Tx, userId: string) {
+  const of = await prefsOf(db, [userId]);
+  return EVENTS.map((event) => ({ event, ...of(userId, event) }));
+}
+
+const recorded = (list: z.infer<typeof pref>[]): Recorded =>
+  Object.fromEntries(
+    list.map((p) => [p.event, { in_app: p.inApp, ntfy: p.ntfy, home_assistant: p.homeAssistant }]),
+  );
 
 const notification = z.object({
   id: z.string(),
@@ -29,7 +53,7 @@ export const notificationRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app,
       },
     },
     async (req) => {
-      const mine = eq(notifications.userId, req.auth!.user.id);
+      const mine = and(eq(notifications.userId, req.auth!.user.id), eq(notifications.inApp, true));
       const rows = await db
         .select()
         .from(notifications)
@@ -82,6 +106,43 @@ export const notificationRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app,
         .set({ readAt: new Date() })
         .where(and(eq(notifications.userId, req.auth!.user.id), isNull(notifications.readAt)));
       return reply.code(204).send(null);
+    },
+  );
+
+  app.get(
+    '/api/v1/notifications/prefs',
+    { schema: { response: { 200: prefList } } },
+    async (req) => ({ prefs: await listPrefs(db, req.auth!.user.id) }),
+  );
+
+  app.put(
+    '/api/v1/notifications/prefs',
+    { schema: { body: prefList, response: { 200: prefList } } },
+    async (req) => {
+      const actor = req.auth!.user;
+      return recordedTransaction(db, actor, async (tx, record) => {
+        const before = await listPrefs(tx, actor.id);
+        for (const { event, ...choice } of req.body.prefs) {
+          await tx
+            .insert(notificationPrefs)
+            .values({ userId: actor.id, event, ...choice })
+            .onConflictDoUpdate({
+              target: [notificationPrefs.userId, notificationPrefs.event],
+              set: choice,
+            });
+        }
+        const after = await listPrefs(tx, actor.id);
+        const changed = changedFields(recorded(before), recorded(after));
+        if (changed) {
+          record({
+            entity: { type: 'notification_prefs', id: actor.id },
+            action: 'notification.prefs_changed',
+            summary: `${actor.displayName} changed their notification choices`,
+            diff: changed.diff,
+          });
+        }
+        return { prefs: after };
+      });
     },
   );
 };

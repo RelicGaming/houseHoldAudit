@@ -15,11 +15,13 @@ import {
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { createChainMonitor, type ChainMonitor } from './audit/chain-monitor.js';
+import { accountRoutes } from './accounts/routes.js';
 import { auditRoutes } from './audit/routes.js';
 import { authRoutes } from './auth/auth-routes.js';
 import { createAuthHelpers } from './auth/route-helpers.js';
 import { totpRoutes } from './auth/totp-routes.js';
 import { setupRoutes } from './auth/setup-routes.js';
+import { categoryRoutes } from './categories/routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
 import { householdRoutes } from './household/routes.js';
@@ -201,6 +203,8 @@ export async function buildApp(deps: AppDeps) {
   await app.register(userRoutes, { db });
   await app.register(householdRoutes, { db, config });
   await app.register(auditRoutes, { db, monitor });
+  await app.register(accountRoutes, { db });
+  await app.register(categoryRoutes, { db });
 
   const webDist = findWebDist(config);
   if (webDist) {

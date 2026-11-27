@@ -150,6 +150,10 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 - Admins add people under *Admin*. The app makes a one-time password to pass on; people are disabled, never deleted. The household always keeps at least one active admin.
 - If someone loses both their phone and their recovery codes, another admin can use *Reset two-factor*. It signs them out and is recorded. There must be a second admin for this: nobody can reset their own, so give two people the admin role.
 
+## Money
+
+**Accounts** (everyday, offset, home loan, savings, credit card, or someone's own outside account) and **categories** are managed by admins on the Admin page. They are archived, never deleted, and an account's type cannot be changed. The usual household categories come with the app; because they arrive with the database schema, they have no audit entry of their own.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

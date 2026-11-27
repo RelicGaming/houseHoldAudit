@@ -20,6 +20,17 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'require_totp',
   ],
   user: ['username', 'display_name', 'role', 'status', 'is_voting_member'],
+  account: [
+    'name',
+    'type',
+    'owner_user_id',
+    'institution',
+    'last4',
+    'opening_balance_cents',
+    'opening_date',
+    'archived',
+  ],
+  category: ['name', 'applies_to', 'archived'],
   // Downloads and checks of the log itself.
   audit: [
     'format',

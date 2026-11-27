@@ -1,4 +1,9 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import type {
+  ButtonHTMLAttributes,
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+} from 'react';
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -58,5 +63,23 @@ export function CentredPage({ title, children }: { title: string; children: Reac
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       {children}
     </main>
+  );
+}
+
+export const selectStyle =
+  'rounded-md border border-slate-300 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-950';
+
+export function Select({
+  label,
+  children,
+  ...select
+}: { label: string } & SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block font-medium">{label}</span>
+      <select className={`w-full ${selectStyle}`} {...select}>
+        {children}
+      </select>
+    </label>
   );
 }

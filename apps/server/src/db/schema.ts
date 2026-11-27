@@ -8,6 +8,7 @@ import {
   boolean,
   char,
   customType,
+  date,
   integer,
   jsonb,
   pgTable,
@@ -109,4 +110,37 @@ export const auditLog = pgTable('audit_log', {
   entryHash: char('entry_hash', { length: 64 }).notNull().unique(),
   canonical: text('canonical').notNull(),
   hashVersion: smallint('hash_version').notNull(),
+});
+
+const cents = (name: string) => bigint(name, { mode: 'number' });
+/** A calendar day, kept as 'YYYY-MM-DD' text. */
+const day = (name: string) => date(name, { mode: 'string' });
+const stamps = {
+  createdAt: ts('created_at').notNull().defaultNow(),
+  createdBy: uuid('created_by'),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+  updatedBy: uuid('updated_by'),
+};
+
+export const accounts = pgTable('accounts', {
+  id: id(),
+  name: text('name').notNull(),
+  type: text('type').notNull(),
+  ownerUserId: uuid('owner_user_id'),
+  institution: text('institution'),
+  last4: text('last4'),
+  openingBalanceCents: cents('opening_balance_cents').notNull().default(0),
+  openingDate: day('opening_date').notNull(),
+  tracksBalance: boolean('tracks_balance').notNull(),
+  archivedAt: ts('archived_at'),
+  ...stamps,
+});
+
+export const categories = pgTable('categories', {
+  id: id(),
+  name: text('name').notNull(),
+  appliesTo: text('applies_to').notNull(),
+  parentId: uuid('parent_id'),
+  archivedAt: ts('archived_at'),
+  ...stamps,
 });

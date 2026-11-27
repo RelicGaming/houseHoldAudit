@@ -14,7 +14,7 @@ export const NAV: NavItem[] = [
   { label: 'Bills' },
   { label: 'Projects' },
   { label: 'Money' },
-  { label: 'Audit' },
+  { label: 'Audit', path: '/audit' },
 ];
 
 export function Shell(props: {

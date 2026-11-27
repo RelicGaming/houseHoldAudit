@@ -34,6 +34,7 @@ describe('which screen to show', () => {
     ['/settings', 'settings'],
     ['/setup', 'home'],
     ['/nowhere', 'home'],
+    ['/audit', 'audit'],
   ])('takes a signed-in person at %s to %s', (path, screen) => {
     expect(at(path)).toBe(screen);
   });

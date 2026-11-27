@@ -20,6 +20,8 @@ const DIFF_FIELDS: Record<string, readonly string[]> = {
     'require_totp',
   ],
   user: ['username', 'display_name', 'role', 'status', 'is_voting_member'],
+  // Downloads and checks of the log itself.
+  audit: ['format', 'from_seq', 'to_seq', 'filter', 'head_seq', 'head_hash', 'ok', 'checked'],
 };
 
 export function allowedDiff(entityType: string, diff: AuditDiff): AuditDiff {

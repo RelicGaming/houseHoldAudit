@@ -148,6 +148,12 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 - Admins add people under *Admin*. The app makes a one-time password to pass on; people are disabled, never deleted. The household always keeps at least one active admin.
 - If someone with two-factor loses both their phone and their recovery codes, there is no admin reset yet.
 
+## The audit log
+
+- *Audit* lists every change, newest first, with filters and each record's history.
+- *Verify now* re-hashes the whole chain on the server.
+- *Download JSON* or *CSV*. Each download is itself recorded and is part of the file. Keep one now and then: a copy you hold is what shows if history is later rewritten.
+
 ## Roadmap
 
 1. ~~Architecture and data model~~

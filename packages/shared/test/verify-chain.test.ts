@@ -184,3 +184,28 @@ function rest(e: ExportedAuditEvent): AuditPayload {
   const { canonical, entry_hash, ...payload } = e;
   return payload;
 }
+
+describe('a download that claims to be the whole history', () => {
+  const complete = (events: ExportedAuditEvent[], seq: number, entry_hash: string) =>
+    verifyAuditChain(events, { complete: true, expectedHead: { seq, entry_hash } });
+
+  it('passes when it runs from the first entry to the head', async () => {
+    const chain = await buildChain(3);
+    expect((await complete(chain, 3, chain[2]!.entry_hash)).ok).toBe(true);
+  });
+
+  it('reports the first entries having been deleted', async () => {
+    const chain = await buildChain(3);
+    const result = await complete(chain.slice(1), 3, chain[2]!.entry_hash);
+    expect(result.problems).toContainEqual(expect.objectContaining({ code: 'gap', seq: 2 }));
+  });
+
+  it('reports every entry having been deleted', async () => {
+    const result = await complete([], 3, 'c'.repeat(64));
+    expect(result.problems.map((p) => p.code)).toEqual(['head_mismatch']);
+  });
+
+  it('accepts an empty history whose head says nothing was written', async () => {
+    expect((await complete([], 0, GENESIS_HASH)).ok).toBe(true);
+  });
+});

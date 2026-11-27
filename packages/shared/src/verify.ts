@@ -40,6 +40,8 @@ export interface VerifyOptions {
   startPrevHash?: string;
   /** The head the export claims; checked against the last event. */
   expectedHead?: ChainHead;
+  /** The events claim to be the whole history, so they must start at 1 and reach the head. */
+  complete?: boolean;
 }
 
 export async function verifyAuditChain(
@@ -54,6 +56,10 @@ export async function verifyAuditChain(
   const fromGenesis = first?.seq === 1;
   let expectedPrev: string | null = fromGenesis ? GENESIS_HASH : (options.startPrevHash ?? null);
   let expectedSeq: number | null = first ? first.seq : null;
+
+  if (options.complete && first && !fromGenesis) {
+    add(first.seq, 'gap', `the history should start at seq 1 but starts at ${first.seq}`);
+  }
 
   for (const event of events) {
     const { canonical, entry_hash, ...payload } = event;
@@ -81,8 +87,12 @@ export async function verifyAuditChain(
 
   const last = events.at(-1);
   const head = last ? { seq: last.seq, entry_hash: last.entry_hash } : null;
-  if (options.expectedHead && head && !sameHead(head, options.expectedHead)) {
+  const expected = options.expectedHead;
+  if (expected && head && !sameHead(head, expected)) {
     add(head.seq, 'head_mismatch', 'the last event is not the head the export claims');
+  }
+  if (options.complete && expected && !head && expected.seq > 0) {
+    add(expected.seq, 'head_mismatch', `${expected.seq} entries should exist but none do`);
   }
 
   return { ok: problems.length === 0, checked: events.length, fromGenesis, head, problems };

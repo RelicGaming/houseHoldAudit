@@ -7,3 +7,4 @@ export * from './splits.js';
 export * from './verify.js';
 export * from './verify-export.js';
 export * from './schedule.js';
+export * from './interest.js';

@@ -278,3 +278,30 @@ export async function reverseEntry(
   await syncBillInstance(tx, record, actor, row);
   return row;
 }
+
+/** Closes the gap to a real statement. It is visible, audited, and shared by nobody. */
+export async function addAdjustment(
+  tx: Tx,
+  record: Recorder,
+  actor: SignedInUser,
+  values: { entryDate: string; accountId: string; amountCents: number; description: string },
+): Promise<EntryRow> {
+  const row = await insert(
+    tx,
+    {
+      ...values,
+      kind: 'adjustment',
+      payee: 'Statement adjustment',
+      createdBy: actor.id,
+      updatedBy: actor.id,
+    },
+    [],
+  );
+  record({
+    entity: { type: 'entry', id: row.id },
+    action: 'entry.created',
+    summary: `${actor.displayName} adjusted by ${formatCents(row.amountCents)} to match a statement`,
+    diff: { before: null, after: recordedEntry(row, []) },
+  });
+  return row;
+}

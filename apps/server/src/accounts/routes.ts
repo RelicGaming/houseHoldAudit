@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { appendAudit } from '../audit/append.js';
 import { changedFields, type Recorded } from '../audit/changes.js';
 import type { Db, Tx } from '../db/client.js';
-import { accounts, users } from '../db/schema.js';
+import { accounts, loans, users } from '../db/schema.js';
 import { Refused, refusals, refuse } from '../http/errors.js';
 import { centsField, dateField, idParams, nameField } from '../http/fields.js';
 
@@ -45,6 +45,7 @@ const account = z.object({
   last4: z.string().nullable(),
   openingBalanceCents: z.number(),
   openingDate: z.string(),
+  linkedLoanId: z.string().nullable(),
   tracksBalance: z.boolean(),
   archived: z.boolean(),
 });
@@ -58,6 +59,7 @@ const toAccount = (row: AccountRow): z.infer<typeof account> => ({
   last4: row.last4,
   openingBalanceCents: row.openingBalanceCents,
   openingDate: row.openingDate,
+  linkedLoanId: row.linkedLoanId,
   tracksBalance: row.tracksBalance,
   archived: row.archivedAt !== null,
 });
@@ -70,6 +72,7 @@ const recorded = (row: AccountRow): Recorded => ({
   last4: row.last4,
   opening_balance_cents: row.openingBalanceCents,
   opening_date: row.openingDate,
+  linked_loan_id: row.linkedLoanId,
   archived: row.archivedAt !== null,
 });
 
@@ -77,6 +80,15 @@ async function checkOwner(tx: Tx, ownerUserId: string | null | undefined) {
   if (!ownerUserId) return;
   const [owner] = await tx.select({ id: users.id }).from(users).where(eq(users.id, ownerUserId));
   if (!owner) throw new Refused(400, 'unknown_owner', 'That person is not in the household.');
+}
+
+/** Only an offset account offsets a loan. */
+async function checkLoanLink(tx: Tx, account: AccountRow, loanId: string | null | undefined) {
+  if (!loanId) return;
+  const [loan] = await tx.select({ id: loans.id }).from(loans).where(eq(loans.id, loanId));
+  if (account.type !== 'offset' || !loan) {
+    throw new Refused(400, 'wrong_account', 'Link an offset account to a loan that is set up.');
+  }
 }
 
 export const accountRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }) => {
@@ -147,7 +159,9 @@ export const accountRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
       ...admin,
       schema: {
         params: idParams,
-        body: z.strictObject({ ...editable, archived: z.boolean() }).partial(),
+        body: z
+          .strictObject({ ...editable, linkedLoanId: z.uuid().nullable(), archived: z.boolean() })
+          .partial(),
         response: { 200: one, ...refusals },
       },
     },
@@ -163,6 +177,7 @@ export const accountRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
           if (!current) throw new Refused(404, 'not_found', 'No such account.');
           const { archived, ...patch } = req.body;
           await checkOwner(tx, patch.ownerUserId);
+          await checkLoanLink(tx, current, patch.linkedLoanId);
           const next: AccountRow = { ...current, ...patch };
           if (!next.tracksBalance) next.openingBalanceCents = 0;
           if (archived !== undefined)

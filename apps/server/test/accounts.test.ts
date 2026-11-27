@@ -51,6 +51,7 @@ describe.skipIf(!hasTestDb)('accounts and categories', () => {
         ownerUserId: null,
         institution: null,
         last4: null,
+        linkedLoanId: null,
         tracksBalance: true,
         archived: false,
       });

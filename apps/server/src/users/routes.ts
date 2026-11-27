@@ -4,7 +4,7 @@
  * the same order sign-in uses, so they cannot deadlock.
  */
 import { randomBytes } from 'node:crypto';
-import { and, asc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -13,7 +13,7 @@ import { appendAudit } from '../audit/append.js';
 import { hashPassword } from '../auth/password.js';
 import { revokeAllSessions, type SignedInUser } from '../auth/sessions.js';
 import type { Db, Tx } from '../db/client.js';
-import { users } from '../db/schema.js';
+import { totpRecoveryCodes, users } from '../db/schema.js';
 import { errorBody } from '../http/errors.js';
 
 type UserRow = typeof users.$inferSelect;
@@ -324,6 +324,59 @@ export const userRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db })
           );
         });
         return { temporaryPassword };
+      } catch (err) {
+        return refuse(err, reply);
+      }
+    },
+  );
+
+  /** For someone who has lost both their authenticator and their recovery codes. */
+  app.post(
+    '/api/v1/users/:id/reset-totp',
+    {
+      ...admin,
+      schema: {
+        params: idParams,
+        response: { 200: z.object({ user: person }), 404: errorBody, 409: errorBody },
+      },
+    },
+    async (req, reply) => {
+      const actor = req.auth!.user;
+      // Your own needs your password and a code, in Settings.
+      if (req.params.id === actor.id) {
+        return reply
+          .code(409)
+          .send({ error: 'not_yourself', message: 'Turn off your own two-factor in Settings.' });
+      }
+      try {
+        const user = await db.transaction(async (tx) => {
+          const { target } = await lockForChange(tx, req.params.id);
+          if (!target.totpEnabledAt) return target;
+
+          const saved = await update(tx, actor, target.id, {
+            totpSecretEnc: null,
+            totpEnabledAt: null,
+            totpLastStep: null,
+            failedLogins: 0,
+            lockedUntil: null,
+          });
+          await tx
+            .update(totpRecoveryCodes)
+            .set({ usedAt: new Date() })
+            .where(and(eq(totpRecoveryCodes.userId, target.id), isNull(totpRecoveryCodes.usedAt)));
+          await revokeAllSessions(tx, target.id);
+          await record(
+            tx,
+            actor,
+            target,
+            'user.totp_reset',
+            `${actor.displayName} turned off ${target.displayName}'s two-factor sign-in`,
+            null,
+            null,
+          );
+          return saved;
+        });
+        return { user: toPerson(user) };
       } catch (err) {
         return refuse(err, reply);
       }

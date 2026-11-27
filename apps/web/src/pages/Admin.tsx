@@ -108,6 +108,18 @@ function People(props: { api: Api; myId: string; people: Person[]; reload: () =>
                 <Button kind="quiet" onClick={() => reset(p)}>
                   Reset password
                 </Button>
+                {p.totpEnabled && (
+                  <Button
+                    kind="quiet"
+                    onClick={() => {
+                      const question = `Turn off ${p.displayName}'s two-factor? Check it is really them asking. They will be signed out.`;
+                      if (window.confirm(question))
+                        act(() => api('POST', `/api/v1/users/${p.id}/reset-totp`));
+                    }}
+                  >
+                    Reset two-factor
+                  </Button>
+                )}
                 <Button
                   kind="quiet"
                   onClick={() =>

@@ -148,7 +148,14 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 - Five wrong passwords in a row pause that account for a minute, doubling up to 15. One address may try 10 times a minute. Behind a reverse proxy, set `TRUST_PROXY` so each person counts as their own address.
 - Scripts that change anything must send an `Origin` header matching the app's address.
 - Admins add people under *Admin*. The app makes a one-time password to pass on; people are disabled, never deleted. The household always keeps at least one active admin.
-- If someone loses both their phone and their recovery codes, another admin can use *Reset two-factor*. It signs them out and is recorded. There must be a second admin for this: nobody can reset their own, so give two people the admin role.
+- If someone loses both their phone and their recovery codes, another admin can use *Reset two-factor*. It signs them out and is recorded. Nobody can reset their own there.
+- If the only admin is the one locked out, whoever runs the server can turn that person's two-factor off. It signs them out and is recorded in the audit log as `system`:
+
+  ```bash
+  docker compose exec app reset-two-factor <username>
+  ```
+
+  They then sign in with their password and set two-factor up again. A forgotten *password* still needs another admin, so giving two people the admin role is worth doing.
 
 ## Money
 

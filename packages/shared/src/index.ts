@@ -8,3 +8,4 @@ export * from './verify.js';
 export * from './verify-export.js';
 export * from './schedule.js';
 export * from './interest.js';
+export * from './settle.js';

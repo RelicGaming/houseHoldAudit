@@ -4,6 +4,7 @@ import { chainWarning } from './audit-view.js';
 import { Admin } from './pages/Admin.js';
 import { Audit } from './pages/Audit.js';
 import { Bills } from './pages/Bills.js';
+import { ContributionsPage } from './pages/Contributions.js';
 import { Home } from './pages/Home.js';
 import { Money } from './pages/Money.js';
 import { MoneyTabs } from './pages/MoneyTabs.js';
@@ -121,11 +122,13 @@ export function App() {
     >
       {screen === 'audit' ? (
         <Audit api={signedInApi} timezone={timezone} onVerified={() => setVerified((n) => n + 1)} />
-      ) : screen === 'money' || screen === 'mortgage' ? (
+      ) : screen === 'money' || screen === 'mortgage' || screen === 'contributions' ? (
         <div className="space-y-4">
           <MoneyTabs path={path} navigate={navigate} />
           {screen === 'money' ? (
             <Money api={signedInApi} timezone={timezone} />
+          ) : screen === 'contributions' ? (
+            <ContributionsPage api={signedInApi} />
           ) : (
             <Mortgage api={signedInApi} timezone={timezone} />
           )}

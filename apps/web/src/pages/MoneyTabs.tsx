@@ -2,6 +2,7 @@
 const TABS = [
   { path: '/money', label: 'Expenses' },
   { path: '/mortgage', label: 'Mortgage & offset' },
+  { path: '/contributions', label: 'Contributions' },
 ];
 
 export function MoneyTabs({ path, navigate }: { path: string; navigate: (to: string) => void }) {

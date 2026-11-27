@@ -164,6 +164,8 @@ The **Money** page is the ledger of expenses, refunds and income. Each cost is s
 
 Admins set up the **home loan** (and every rate it has had) on the Admin page. The mortgage tab shows the loan, the offset and the **net** balance interest is charged on, with an *estimate* of this month's interest and what the offset saves. Type in balances from real **statements** to see how far the ledger is from the bank, and close a gap with an adjustment that stays visible in the ledger. A balance is the account's opening balance plus everything dated from the opening date on.
 
+**Contributions** shows, for any period, what each member paid for the household from their own money, what they put in (offset deposits, repayments from their own pocket, and income recorded as theirs), and their share of costs. What the joint money has over or under is shared the way the household splits things, and the payments that would settle the difference are suggested. It is a suggestion only: nothing is recorded by looking.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

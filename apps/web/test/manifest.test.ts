@@ -22,11 +22,18 @@ function pngSize(path: string): string {
 describe('installing the app', () => {
   it('opens on its own, at the home screen', () => {
     expect(manifest()).toMatchObject({
-      name: 'House Hold Audit',
-      short_name: 'House Hold',
+      name: 'Rooftree',
+      short_name: 'Rooftree',
       start_url: '/',
       display: 'standalone',
     });
+  });
+
+  it('is called Rooftree on the page and coloured to match', () => {
+    const page = readFileSync(file('index.html'), 'utf8');
+    expect(page).toContain('<title>Rooftree</title>');
+    expect(page).toContain('<meta name="theme-color" content="#2f5d46" />');
+    expect(manifest()).toMatchObject({ theme_color: '#2f5d46', background_color: '#2f5d46' });
   });
 
   it('has the icon sizes phones ask for, each the size it says', () => {

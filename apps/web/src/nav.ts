@@ -1,6 +1,8 @@
 /** Where the navigation goes, kept apart from the markup. */
 import type { Screen } from './screens.js';
 
+export const APP_NAME = 'Rooftree';
+
 export interface NavItem {
   label: string;
   path: string;

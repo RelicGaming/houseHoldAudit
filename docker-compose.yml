@@ -1,4 +1,4 @@
-# House Hold Audit – copy .env.example to .env, fill in the secrets, then:
+# Rooftree – copy .env.example to .env, fill in the secrets, then:
 #   docker compose up -d                      # db + migrate + app + nightly backups
 name: householdaudit
 

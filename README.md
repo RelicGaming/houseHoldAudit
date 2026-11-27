@@ -1,4 +1,6 @@
-# House Hold Audit
+# Rooftree
+
+Formerly "House Hold Audit". The repository, Docker volumes and download format keep the old name.
 
 A self-hosted web app for a house owned by three people. It tracks bills and expenses, the mortgage and offset account, and household projects with proposals, votes and threaded notes. Every action is written to a **hash-chained, append-only audit log** that any member can download and check offline.
 

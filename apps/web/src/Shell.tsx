@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
-import { isOn, PHONE_TABS, TOP_NAV, type NavItem } from './nav.js';
+import { APP_NAME, isOn, PHONE_TABS, TOP_NAV, type NavItem } from './nav.js';
 import { badge, bellLabel } from './notifications-logic.js';
 import type { User } from './screens.js';
 import type { Health, Meta } from './status.js';
@@ -59,7 +59,7 @@ export function Shell(props: {
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
-          <span className="truncate font-semibold">{meta?.name ?? 'House Hold Audit'}</span>
+          <span className="font-display truncate text-lg">{meta?.name ?? APP_NAME}</span>
           <nav className="ml-4 hidden gap-1 sm:flex" aria-label="Main">
             {items(
               TOP_NAV,

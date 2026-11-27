@@ -7,8 +7,8 @@ import type {
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      {title && <h2 className="mb-3 text-sm font-medium text-muted">{title}</h2>}
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      {title && <h2 className="mb-3 text-base text-muted">{title}</h2>}
       {children}
     </section>
   );
@@ -35,12 +35,12 @@ export function Button({
 }: { kind?: 'primary' | 'quiet' } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const style =
     kind === 'primary'
-      ? 'bg-brand-700 text-white hover:bg-brand-800'
+      ? 'bg-brand-700 px-4 text-white hover:bg-brand-800'
       : 'border border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800';
   return (
     <button
       type="button"
-      className={`rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap disabled:opacity-50 ${style}`}
+      className={`rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap disabled:opacity-50 ${style}`}
       {...props}
     />
   );

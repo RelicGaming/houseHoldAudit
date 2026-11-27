@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createApi } from '../src/api.js';
-import { canDrive, CHOICE_LABELS, tallyText, voteRequest } from '../src/voting-logic.js';
+import {
+  canDrive,
+  CHOICE_LABELS,
+  reasonAfterChoosing,
+  tallyText,
+  voteRequest,
+} from '../src/voting-logic.js';
 
 const vote = (userId: string, choice: string, stale = false) => ({
   userId,
@@ -66,5 +72,22 @@ describe('casting a vote from the browser', () => {
     });
     await api('PUT', '/x', { choice: 'approve' });
     expect(seen).toMatchObject({ method: 'PUT', body: '{"choice":"approve"}' });
+  });
+});
+
+describe('the reason box when the choice changes', () => {
+  const mine = { choice: 'hold', rationale: 'Check the wall first' };
+
+  it('does not carry the old reason over to a different choice', () => {
+    expect(reasonAfterChoosing('approve', 'Check the wall first', mine)).toBe('');
+  });
+
+  it('brings it back with the old choice', () => {
+    expect(reasonAfterChoosing('hold', '', mine)).toBe('Check the wall first');
+  });
+
+  it('keeps whatever has been typed since', () => {
+    expect(reasonAfterChoosing('approve', 'Wall is fine', mine)).toBe('Wall is fine');
+    expect(reasonAfterChoosing('hold', 'Not yet', undefined)).toBe('Not yet');
   });
 });

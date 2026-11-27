@@ -7,6 +7,7 @@ import { Button, Card, ErrorText } from '../ui.js';
 import { useAction, useLoad } from '../use-load.js';
 import { Notes } from './Notes.js';
 import { ProjectForm } from './ProjectForm.js';
+import { RecordHistory } from './RecordHistory.js';
 import { Spending } from './Spending.js';
 import type { ProjectContext } from './Projects.js';
 import { Tasks } from './Tasks.js';
@@ -18,6 +19,7 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
   const { data, error, reload } = useLoad<{ project: Project }>(api, url);
   const action = useAction(reload);
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<'overview' | 'history'>('overview');
   // Counts changes to notes, so the pins are fetched again.
   const [noted, setNoted] = useState(0);
   const notesChanged = () => setNoted((n) => n + 1);
@@ -50,83 +52,106 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
       </p>
       <ErrorText>{error ?? action.error ?? pins.error}</ErrorText>
 
-      {pinnedSummary(pins.data?.notes ?? []) && (
-        <Card title={pinnedSummary(pins.data!.notes)!}>
-          <ul className="space-y-1 text-sm">
-            {pins.data!.notes.map((n) => (
-              <li key={n.id}>
-                <span className="font-medium">{noteStatus(n)}</span>
-                {n.taskId && <span className="text-slate-500"> (on a task)</span>}: {n.body}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <div className="flex gap-1" role="tablist">
+        {(['overview', 'history'] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={tab === name}
+            onClick={() => setTab(name)}
+            className={`rounded-md px-3 py-1.5 text-sm ${tab === name ? 'bg-brand-50 font-medium text-brand-800 dark:bg-slate-800 dark:text-white' : ''}`}
+          >
+            {name === 'overview' ? 'Overview' : 'History'}
+          </button>
+        ))}
+      </div>
 
-      <Card title="Scope and cost">
-        {editing ? (
-          <ProjectForm
-            categories={categories}
-            members={members}
-            meId={context.me.id}
-            initial={project}
-            submitLabel="Save"
-            onCancel={() => setEditing(false)}
-            onSubmit={async (body) => {
-              await api('PATCH', url, body);
-              setEditing(false);
-              reload();
-            }}
-          />
-        ) : (
-          <div className="space-y-2 text-sm">
-            <p className="whitespace-pre-wrap">{project.description || 'No scope written yet.'}</p>
-            <p>
-              Estimate:{' '}
-              {project.estimatedCostCents === null
-                ? 'not known'
-                : formatCents(project.estimatedCostCents)}
-            </p>
-            {project.status !== 'archived' && (
-              <Button kind="quiet" onClick={() => setEditing(true)}>
-                Edit
-              </Button>
+      {tab === 'history' ? (
+        <RecordHistory api={api} type="project" id={id} timezone={context.timezone} />
+      ) : (
+        <>
+          {pinnedSummary(pins.data?.notes ?? []) && (
+            <Card title={pinnedSummary(pins.data!.notes)!}>
+              <ul className="space-y-1 text-sm">
+                {pins.data!.notes.map((n) => (
+                  <li key={n.id}>
+                    <span className="font-medium">{noteStatus(n)}</span>
+                    {n.taskId && <span className="text-slate-500"> (on a task)</span>}: {n.body}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          <Card title="Scope and cost">
+            {editing ? (
+              <ProjectForm
+                categories={categories}
+                members={members}
+                meId={context.me.id}
+                initial={project}
+                submitLabel="Save"
+                onCancel={() => setEditing(false)}
+                onSubmit={async (body) => {
+                  await api('PATCH', url, body);
+                  setEditing(false);
+                  reload();
+                }}
+              />
+            ) : (
+              <div className="space-y-2 text-sm">
+                <p className="whitespace-pre-wrap">
+                  {project.description || 'No scope written yet.'}
+                </p>
+                <p>
+                  Estimate:{' '}
+                  {project.estimatedCostCents === null
+                    ? 'not known'
+                    : formatCents(project.estimatedCostCents)}
+                </p>
+                {project.status !== 'archived' && (
+                  <Button kind="quiet" onClick={() => setEditing(true)}>
+                    Edit
+                  </Button>
+                )}
+              </div>
             )}
-          </div>
-        )}
-      </Card>
+          </Card>
 
-      <Spending context={context} project={project} />
+          <Spending context={context} project={project} />
 
-      <Voting context={context} project={project} onChange={reload} />
+          <Voting context={context} project={project} onChange={reload} />
 
-      <Tasks
-        context={context}
-        projectId={id}
-        locked={project.status === 'archived'}
-        onNotesChange={notesChanged}
-      />
+          <Tasks
+            context={context}
+            projectId={id}
+            locked={project.status === 'archived'}
+            onNotesChange={notesChanged}
+          />
 
-      <Card title="Discussion">
-        <Notes context={context} on={`project:${id}`} onChange={notesChanged} />
-      </Card>
+          <Card title="Discussion">
+            <Notes context={context} on={`project:${id}`} onChange={notesChanged} />
+          </Card>
 
-      {manualMoves(project.status).length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {manualMoves(project.status).map((to) => (
-            <Button
-              key={to}
-              kind="quiet"
-              onClick={() => {
-                if (to !== 'archived' || window.confirm('Archive this project?')) {
-                  action.act(() => api('POST', `${url}/status`, { to }));
-                }
-              }}
-            >
-              {moveLabel(to)}
-            </Button>
-          ))}
-        </div>
+          {manualMoves(project.status).length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {manualMoves(project.status).map((to) => (
+                <Button
+                  key={to}
+                  kind="quiet"
+                  onClick={() => {
+                    if (to !== 'archived' || window.confirm('Archive this project?')) {
+                      action.act(() => api('POST', `${url}/status`, { to }));
+                    }
+                  }}
+                >
+                  {moveLabel(to)}
+                </Button>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -32,9 +32,9 @@ function RateForm(props: { api: Api; loanId: string; onDone: () => void }) {
   );
 }
 
-export function Loans({ api }: { api: Api }) {
-  // The accounts card on the same page can add accounts, so these are asked for each time.
-  const accounts = useLoad<{ accounts: Account[] }>(api, '/api/v1/accounts');
+export function Loans({ api, version }: { api: Api; version: number }) {
+  // `version` moves when the accounts card on the same page changes something.
+  const accounts = useLoad<{ accounts: Account[] }>(api, `/api/v1/accounts?v=${version}`);
   const loans = useLoad<{ loans: Loan[] }>(api, '/api/v1/loans');
   const reload = () => {
     accounts.reload();
@@ -71,9 +71,6 @@ export function Loans({ api }: { api: Api }) {
   return (
     <Card title="Home loan">
       <ErrorText>{loans.error ?? error}</ErrorText>
-      <Button kind="quiet" onClick={reload}>
-        Refresh accounts
-      </Button>
       {list.map((loan) => (
         <div key={loan.id} className="my-3 space-y-2 text-sm">
           <p>

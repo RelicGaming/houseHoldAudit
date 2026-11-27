@@ -56,3 +56,47 @@ export function splitByBps(
     shareCents: sign * (r.floor + (extra.get(r.i) ?? 0)),
   }));
 }
+
+/**
+ * The same people sharing a different amount in the same proportions, for a correction that
+ * does not say otherwise. Shares that were equal (give or take the odd cent) stay equal.
+ */
+export function resplit(original: readonly Share[], totalCents: number): Share[] {
+  const cents = original.map((s) => s.shareCents);
+  if (Math.max(...cents) - Math.min(...cents) <= 1) {
+    return splitEqually(
+      totalCents,
+      original.map((s) => s.userId),
+    );
+  }
+  const divided = divideByWeight(
+    totalCents,
+    original.map((s) => ({ userId: s.userId, weight: s.shareCents })),
+  );
+  return original.map((s) => ({ userId: s.userId, shareCents: divided.get(s.userId)! }));
+}
+
+/** `total` divided by weight, in whole cents that add up to it exactly. */
+export function divideByWeight(
+  total: number,
+  weights: readonly { userId: string; weight: number }[],
+): Map<string, number> {
+  const sum = weights.reduce((all, w) => all + w.weight, 0);
+  const shares = new Map<string, number>();
+  if (sum <= 0) return shares;
+  const size = BigInt(Math.abs(total));
+  const sign = total < 0 ? -1 : 1;
+  const parts = weights.map((w, i) => {
+    const exact = size * BigInt(w.weight);
+    return { i, userId: w.userId, cents: exact / BigInt(sum), rest: exact % BigInt(sum) };
+  });
+  let spare = size - parts.reduce((all, p) => all + p.cents, 0n);
+  // Spare cents go to the largest remainders, ties to the earliest in the list.
+  for (const part of [...parts].sort((a, b) => Number(b.rest - a.rest) || a.i - b.i)) {
+    if (spare === 0n) break;
+    part.cents += 1n;
+    spare -= 1n;
+  }
+  for (const part of parts) shares.set(part.userId, sign * Number(part.cents));
+  return shares;
+}

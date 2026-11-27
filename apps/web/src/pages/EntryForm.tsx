@@ -25,8 +25,7 @@ export function EntryForm(props: {
   const [kind, setKind] = useState(
     initial?.kind === 'income' || initial?.kind === 'refund' ? initial.kind : 'expense',
   );
-  // A correction keeps the shares of the entry it replaces unless they are changed.
-  const [custom, setCustom] = useState(Boolean(initial?.splits.length));
+  const [custom, setCustom] = useState(false);
   const accounts = choices.accounts.filter(
     (a) => a.id === initial?.accountId || (!a.archived && a.type !== 'loan'),
   );
@@ -116,7 +115,11 @@ export function EntryForm(props: {
         <fieldset className="space-y-2 sm:col-span-2">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={custom} onChange={(e) => setCustom(e.target.checked)} />
-            Choose each person’s share (otherwise the household’s usual split)
+            Choose each person’s share (otherwise{' '}
+            {initial?.splits.length
+              ? 'shared the way it was before'
+              : 'the household’s usual split'}
+            )
           </label>
           {custom && (
             <div className="grid gap-2 sm:grid-cols-3">

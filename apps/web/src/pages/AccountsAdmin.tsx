@@ -15,7 +15,7 @@ import { field, useSubmit } from '../use-submit.js';
 type Api = ReturnType<typeof createApi>;
 
 /** Loads a list and lets an action reload it, showing whatever goes wrong. */
-function useList<T>(api: Api, url: string, key: string) {
+function useList<T>(api: Api, url: string, key: string, onChange?: () => void) {
   const [items, setItems] = useState<T[]>([]);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
@@ -27,15 +27,22 @@ function useList<T>(api: Api, url: string, key: string) {
   const act = (action: () => Promise<unknown>) => {
     setError(null);
     action()
-      .then(load)
+      .then(() => {
+        load();
+        onChange?.();
+      })
       .catch((e: Error) => setError(e.message));
   };
   return { items, error, load, act };
 }
 
-export function Accounts(props: { api: Api; people: { id: string; displayName: string }[] }) {
-  const { api, people } = props;
-  const list = useList<Account>(api, '/api/v1/accounts', 'accounts');
+export function Accounts(props: {
+  api: Api;
+  people: { id: string; displayName: string }[];
+  onChange: () => void;
+}) {
+  const { api, people, onChange } = props;
+  const list = useList<Account>(api, '/api/v1/accounts', 'accounts', onChange);
   const add = useSubmit(async (form) => {
     const request = accountRequest({
       name: field(form, 'name'),
@@ -50,6 +57,7 @@ export function Accounts(props: { api: Api; people: { id: string; displayName: s
     await api('POST', '/api/v1/accounts', request.body);
     form.reset();
     list.load();
+    onChange();
   });
   const owner = (id: string | null) => people.find((p) => p.id === id)?.displayName ?? 'Joint';
 

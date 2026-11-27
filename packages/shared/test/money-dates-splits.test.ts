@@ -5,6 +5,7 @@ import {
   formatDateTimeAU,
   parseDateAU,
   parseMoneyInput,
+  resplit,
   splitByBps,
   splitEqually,
   todayIn,
@@ -68,5 +69,26 @@ describe('splits', () => {
     ]);
     expect(shares.reduce((acc, s) => acc + s.shareCents, 0)).toBe(10_001);
     expect(() => splitByBps(100, [{ userId: 'a', bps: 9000 }])).toThrow();
+  });
+});
+
+describe('sharing a changed amount the same way as before', () => {
+  const shares = (...cents: number[]) =>
+    cents.map((shareCents, i) => ({ userId: `u${i}`, shareCents }));
+
+  it('stays exactly equal when it was equal, odd cents and all', () => {
+    expect(resplit(shares(3334, 3333, 3333), 12_000)).toEqual(shares(4000, 4000, 4000));
+  });
+
+  it('keeps unequal proportions', () => {
+    expect(resplit(shares(7_500, 2_500), 20_000)).toEqual(shares(15_000, 5_000));
+  });
+
+  it('adds up exactly when the proportions do not divide evenly', () => {
+    expect(resplit(shares(200, 100), 100)).toEqual(shares(67, 33));
+  });
+
+  it('leaves one person carrying all of it', () => {
+    expect(resplit(shares(500), 999)).toEqual(shares(999));
   });
 });

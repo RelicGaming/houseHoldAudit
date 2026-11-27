@@ -134,7 +134,7 @@ function Row(props: {
             }
           }}
         >
-          Edit note
+          Edit description
         </Button>
         {!settled && (
           <>

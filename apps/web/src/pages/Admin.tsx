@@ -256,6 +256,8 @@ export function Admin({ api, myId }: { api: Api; myId: string }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [settings, setSettings] = useState<HouseholdSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [accountsVersion, setAccountsVersion] = useState(0);
+  const accountsChanged = useCallback(() => setAccountsVersion((v) => v + 1), []);
 
   const load = useCallback(() => {
     Promise.all([
@@ -276,8 +278,8 @@ export function Admin({ api, myId }: { api: Api; myId: string }) {
       <ErrorText>{error}</ErrorText>
       <People api={api} myId={myId} people={people} reload={load} />
       {settings && <Household api={api} initial={settings} people={people} reload={load} />}
-      <Accounts api={api} people={people} />
-      <Loans api={api} />
+      <Accounts api={api} people={people} onChange={accountsChanged} />
+      <Loans api={api} version={accountsVersion} />
       <Categories api={api} />
     </div>
   );

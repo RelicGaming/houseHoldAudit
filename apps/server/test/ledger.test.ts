@@ -332,6 +332,20 @@ describe.skipIf(!hasTestDb)('the expense ledger', () => {
       expect(events[1]!.diff.after.amount_cents).toBe(-12_000);
     });
 
+    it('shares the right amount the way the old one was shared', async () => {
+      const entry = await add({
+        splits: [
+          { userId: people.sam, shareCents: 7_500 },
+          { userId: people.jordan, shareCents: 2_500 },
+        ],
+      });
+      const res = await correct(entry.id, { amountCents: 20_000 });
+      expect(shares(res.json().entry)).toEqual({
+        [people.sam]: 15_000,
+        [people.jordan]: 5_000,
+      });
+    });
+
     it('changes nothing when the replacement is refused', async () => {
       const entry = await add();
       const res = await correct(entry.id, { accountId: loan });

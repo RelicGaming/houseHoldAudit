@@ -2,6 +2,7 @@
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { resplit } from '@hha/shared';
 import { carryFiles } from '../attachments/service.js';
 import { changedFields, type Recorded } from '../audit/changes.js';
 import type { Db } from '../db/client.js';
@@ -166,7 +167,8 @@ export const entryRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }
           if (original.kind === 'adjustment') {
             throw new Refused(409, 'is_adjustment', 'Reverse the adjustment instead.');
           }
-          const before = recordedEntry(original, await splitsOf(tx, original.id));
+          const shares = await splitsOf(tx, original.id);
+          const before = recordedEntry(original, shares);
           const undone = await reverseEntry(tx, record, actor, original, 'Corrected');
           const replacement = await createEntry(
             tx,
@@ -176,6 +178,12 @@ export const entryRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }
               ...req.body,
               kind: original.kind === 'bill_payment' ? 'bill_payment' : req.body.kind,
               billInstanceId: original.billInstanceId,
+              // Unless told otherwise, shared the way it was before.
+              splits:
+                req.body.splits ??
+                (req.body.kind !== 'income' && shares.length > 0
+                  ? resplit(shares, req.body.amountCents)
+                  : undefined),
             },
             { original, before },
           );

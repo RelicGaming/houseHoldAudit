@@ -1,0 +1,27 @@
+/**
+ * An estimate of what a principal-and-interest home loan costs each period, assuming the rate
+ * never changes. Lenders round and charge interest their own way, so theirs will differ a little.
+ */
+
+export const PERIODS_PER_YEAR = {
+  weekly: 52,
+  fortnightly: 26,
+  monthly: 12,
+  quarterly: 4,
+  yearly: 1,
+} as const;
+export type RepaymentPeriod = keyof typeof PERIODS_PER_YEAR;
+
+export function repaymentCents(input: {
+  principalCents: number;
+  rateBps: number;
+  years: number;
+  period: RepaymentPeriod;
+}): number {
+  const { principalCents, rateBps, years, period } = input;
+  const perYear = PERIODS_PER_YEAR[period];
+  const payments = years * perYear;
+  const rate = rateBps / 10_000 / perYear;
+  if (rate === 0) return Math.round(principalCents / payments);
+  return Math.round((principalCents * rate) / (1 - (1 + rate) ** -payments));
+}

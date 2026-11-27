@@ -29,6 +29,7 @@ const SCREENS = [
   '/money',
   '/mortgage',
   '/listings',
+  '/listings/:listing',
   '/contributions',
   '/notifications',
   '/more',
@@ -143,9 +144,14 @@ try {
       const first = await run(
         `fetch('/api/v1/projects').then((r) => r.json()).then((d) => d.projects[0]?.id)`,
       );
+      const listing = await run(
+        `fetch('/api/v1/listings').then((r) => r.json()).then((d) => d.listings.at(-1)?.id)`,
+      );
+      const ids = { ':first': first, ':listing': listing };
       for (const screen of SCREENS) {
-        if (screen.includes(':first') && !first) continue;
-        await open(screen.replace(':first', first));
+        const [placeholder, value] = Object.entries(ids).find(([p]) => screen.includes(p)) ?? [];
+        if (placeholder && !value) continue;
+        await open(placeholder ? screen.replace(placeholder, value) : screen);
         await check(`${screen} ${scheme} ${size}`);
         // The panels a row opens: notes, history and corrections.
         const opened = await run(`(() => {

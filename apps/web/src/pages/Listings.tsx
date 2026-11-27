@@ -1,5 +1,6 @@
 /** Houses the household is thinking of buying: the list, and the page for one of them. */
 import { useState } from 'react';
+import { todayIn, type RepaymentPeriod } from '@hha/shared';
 import {
   factsLine,
   groupListings,
@@ -9,13 +10,26 @@ import {
   type Listing,
 } from '../listings-logic.js';
 import { AppLink } from '../link.js';
+import { currentRateBps, listRepayment } from '../repayment-logic.js';
 import { Button, Card, ErrorText, Select } from '../ui.js';
 import { useAction, useLoad, type Api } from '../use-load.js';
 import { ListingForm } from './ListingForm.js';
+import { PeriodSelect, Repayments } from './Repayments.js';
 
 interface Context {
   api: Api;
   navigate: (to: string) => void;
+  timezone: string;
+}
+
+/** The rate on the household's own loan today, once known. Undefined while it is loading. */
+function useOwnRate(api: Api, timezone: string): number | null | undefined {
+  const { data, error } = useLoad<{ loans: Parameters<typeof currentRateBps>[0] }>(
+    api,
+    '/api/v1/loans',
+  );
+  if (error) return null;
+  return data ? currentRateBps(data.loans, todayIn(timezone)) : undefined;
 }
 
 /** A photo from the listing's own site, which is not told where it is being shown. */
@@ -25,14 +39,24 @@ function Photo({ src, alt, className }: { src: string; alt: string; className: s
   );
 }
 
-function Board({ api, navigate }: Context) {
+function Board({ api, navigate, timezone }: Context) {
   const list = useLoad<{ listings: Listing[] }>(api, '/api/v1/listings');
+  const rate = useOwnRate(api, timezone);
+  const [period, setPeriod] = useState('monthly');
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">House hunt</h1>
       <ErrorText>{list.error}</ErrorText>
       {list.data?.listings.length === 0 && (
         <p className="text-sm">No listings yet. Add the first house below.</p>
+      )}
+      {Boolean(list.data?.listings.length) && (
+        <div className="max-w-xs">
+          <PeriodSelect value={period} onChange={setPeriod} />
+          <p className="mt-1 text-xs text-muted">
+            Repayments assume a 20 % deposit over 30 years. Open a listing to change that.
+          </p>
+        </div>
       )}
       {groupListings(list.data?.listings ?? []).map((group) => (
         <Card key={group.status} title={group.title}>
@@ -51,6 +75,10 @@ function Board({ api, navigate }: Context) {
                     <span className="block font-medium group-hover:underline">{l.address}</span>
                     <span className="block">{priceLine(l)}</span>
                     <span className="block text-xs text-muted">{factsLine(l)}</span>
+                    <span className="block text-xs">
+                      {rate !== undefined &&
+                        listRepayment(l.priceCents, rate, period as RepaymentPeriod)}
+                    </span>
                   </span>
                 </AppLink>
               </li>
@@ -71,7 +99,8 @@ function Board({ api, navigate }: Context) {
   );
 }
 
-function Detail({ api, navigate, id }: Context & { id: string }) {
+function Detail({ api, navigate, timezone, id }: Context & { id: string }) {
+  const rate = useOwnRate(api, timezone);
   const url = `/api/v1/listings/${id}`;
   const { data, error, reload } = useLoad<{ listing: Listing }>(api, url);
   const action = useAction(reload);
@@ -121,6 +150,9 @@ function Detail({ api, navigate, id }: Context & { id: string }) {
           ))}
         </ul>
       )}
+      {rate !== undefined && (
+        <Repayments key={listing.priceCents} priceCents={listing.priceCents} rateBps={rate} />
+      )}
       <Card title="About">
         {listing.inspections && <p className="mb-2 text-sm">{listing.inspections}</p>}
         {listing.agent && <p className="mb-2 text-sm">Agent: {listing.agent}</p>}
@@ -158,9 +190,5 @@ function Detail({ api, navigate, id }: Context & { id: string }) {
 
 export function Listings(props: Context & { path: string }) {
   const id = listingIdFrom(props.path);
-  return id ? (
-    <Detail key={id} api={props.api} navigate={props.navigate} id={id} />
-  ) : (
-    <Board api={props.api} navigate={props.navigate} />
-  );
+  return id ? <Detail key={id} {...props} id={id} /> : <Board {...props} />;
 }

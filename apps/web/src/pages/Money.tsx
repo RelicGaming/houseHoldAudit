@@ -11,10 +11,12 @@ import {
   type Entry,
   type Member,
 } from '../money-logic.js';
+import type { User } from '../screens.js';
 import { Button, Card, ErrorText, Field, Select } from '../ui.js';
 import { useAction, useLoad, type Api } from '../use-load.js';
 import { field } from '../use-submit.js';
 import { EntryForm, type Choices } from './EntryForm.js';
+import { Notes } from './Notes.js';
 import { RecordHistory } from './RecordHistory.js';
 
 export function useChoices(api: Api): Choices {
@@ -84,12 +86,13 @@ function Row(props: {
   entry: Entry;
   choices: Choices;
   timezone: string;
+  me: User;
   reload: () => void;
 }) {
   const { api, entry, choices, reload } = props;
-  const [open, setOpen] = useState<'correct' | 'history' | null>(null);
+  const [open, setOpen] = useState<'correct' | 'history' | 'notes' | null>(null);
   const { error, act } = useAction(reload);
-  const toggle = (panel: 'correct' | 'history') => setOpen(open === panel ? null : panel);
+  const toggle = (panel: 'correct' | 'history' | 'notes') => setOpen(open === panel ? null : panel);
   const mark = entryMark(entry);
   const settled = entry.kind === 'reversal' || entry.reversedByEntryId !== null;
   const name = (id: string) => choices.members.find((m) => m.id === id)?.displayName ?? 'Someone';
@@ -151,6 +154,9 @@ function Row(props: {
             </Button>
           </>
         )}
+        <Button kind="quiet" onClick={() => toggle('notes')}>
+          Notes
+        </Button>
         <Button kind="quiet" onClick={() => toggle('history')}>
           History
         </Button>
@@ -170,6 +176,12 @@ function Row(props: {
           }}
         />
       )}
+      {open === 'notes' && (
+        <Notes
+          context={{ api, me: props.me, members: choices.members, timezone: props.timezone }}
+          on={`entry:${entry.id}`}
+        />
+      )}
       {open === 'history' && (
         <RecordHistory api={api} type="entry" id={entry.id} timezone={props.timezone} />
       )}
@@ -177,7 +189,7 @@ function Row(props: {
   );
 }
 
-export function Money({ api, timezone }: { api: Api; timezone: string }) {
+export function Money({ api, timezone, me }: { api: Api; timezone: string; me: User }) {
   const choices = useChoices(api);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -266,6 +278,7 @@ export function Money({ api, timezone }: { api: Api; timezone: string }) {
               entry={e}
               choices={choices}
               timezone={timezone}
+              me={me}
               reload={reload}
             />
           ))}

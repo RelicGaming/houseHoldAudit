@@ -11,11 +11,13 @@ import {
   type BillInstance,
 } from '../bills-logic.js';
 import { positiveCents } from '../money-logic.js';
+import type { User } from '../screens.js';
 import { Button, Card, ErrorText, Field, Select } from '../ui.js';
 import { useAction, useLoad, type Api } from '../use-load.js';
 import { field, useSubmit } from '../use-submit.js';
 import type { Choices } from './EntryForm.js';
 import { useChoices } from './Money.js';
+import { Notes } from './Notes.js';
 import { RecordHistory } from './RecordHistory.js';
 
 const payable = (choices: Choices) =>
@@ -85,13 +87,14 @@ function Due(props: {
   bill: Bill | undefined;
   choices: Choices;
   timezone: string;
+  me: User;
   reload: () => void;
 }) {
   const { api, instance, reload } = props;
-  const [open, setOpen] = useState<'pay' | 'history' | null>(null);
+  const [open, setOpen] = useState<'pay' | 'history' | 'notes' | null>(null);
   const { error, act } = useAction(reload);
   const url = `/api/v1/bill-instances/${instance.id}`;
-  const toggle = (panel: 'pay' | 'history') => setOpen(open === panel ? null : panel);
+  const toggle = (panel: 'pay' | 'history' | 'notes') => setOpen(open === panel ? null : panel);
 
   return (
     <li className="space-y-2 py-3 text-sm">
@@ -142,6 +145,9 @@ function Due(props: {
             Skip
           </Button>
         )}
+        <Button kind="quiet" onClick={() => toggle('notes')}>
+          Bill notes
+        </Button>
         <Button kind="quiet" onClick={() => toggle('history')}>
           History
         </Button>
@@ -157,6 +163,17 @@ function Due(props: {
             setOpen(null);
             reload();
           }}
+        />
+      )}
+      {open === 'notes' && (
+        <Notes
+          context={{
+            api,
+            me: props.me,
+            members: props.choices.members,
+            timezone: props.timezone,
+          }}
+          on={`bill:${instance.billId}`}
         />
       )}
       {open === 'history' && (
@@ -245,7 +262,7 @@ function BillForm(props: { api: Api; choices: Choices; onDone: () => void }) {
   );
 }
 
-export function Bills({ api, timezone }: { api: Api; timezone: string }) {
+export function Bills({ api, timezone, me }: { api: Api; timezone: string; me: User }) {
   const choices = useChoices(api);
   const bills = useLoad<{ bills: Bill[] }>(api, '/api/v1/bills');
   const due = useLoad<{ instances: BillInstance[] }>(api, '/api/v1/bill-instances');
@@ -267,6 +284,7 @@ export function Bills({ api, timezone }: { api: Api; timezone: string }) {
             bill={bills.data?.bills.find((b) => b.id === i.billId)}
             choices={choices}
             timezone={timezone}
+            me={me}
             reload={reload}
           />
         ))}

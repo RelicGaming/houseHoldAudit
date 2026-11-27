@@ -166,6 +166,8 @@ Admins set up the **home loan** (and every rate it has had) on the Admin page. T
 
 **Contributions** shows, for any period, what each member paid for the household from their own money, what they put in (offset deposits, repayments from their own pocket, and income recorded as theirs), and their share of costs. What the joint money has over or under is shared the way the household splits things, and the payments that would settle the difference are suggested. It is a suggestion only: nothing is recorded by looking.
 
+**Notes** (comments and questions, with replies) can be left on an entry or a bill. A question stays open until someone resolves it. Notes are never deleted: taking one back hides it, and every wording it had stays in the audit log. Notes on an entry stay visible after it is corrected.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

@@ -50,3 +50,17 @@ export const canDrive = (
   project: { ownerUserId: string },
   me: { id: string; role: string },
 ): boolean => project.ownerUserId === me.id || me.role === 'admin';
+
+/**
+ * What the reason box should hold after picking `choice`. A reason belongs to the choice it
+ * was given with, so an untouched one is not carried to another; typed text is kept.
+ */
+export function reasonAfterChoosing(
+  choice: string,
+  typed: string,
+  mine: { choice: string; rationale: string | null } | undefined,
+): string {
+  const saved = mine?.rationale ?? '';
+  if (typed && typed !== saved) return typed;
+  return mine?.choice === choice ? saved : '';
+}

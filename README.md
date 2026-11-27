@@ -39,6 +39,15 @@ Check it from the command line:
 curl -s http://localhost:8080/healthz
 ```
 
+### On your phone
+
+The app can be added to a phone's home screen, where it opens in its own window. Phones only offer this over **HTTPS**, so put it behind your reverse proxy first (and set `APP_BASE_URL` to the `https://` address, `COOKIE_SECURE=true` and `TRUST_PROXY=1`).
+
+- Android (Chrome): menu → **Add to Home screen** → **Install**.
+- iPhone (Safari): **Share** → **Add to Home Screen**.
+
+Nothing is kept on the phone for offline use: every change goes straight to the server, so the audit log stays in the order things happened.
+
 ### Demo data (development only)
 
 To try it with made-up data instead, load a demo household with three members (`alex` is admin, `sam` and `jordan` are members) before running first-run setup. Their random passwords are printed once:

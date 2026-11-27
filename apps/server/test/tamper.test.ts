@@ -404,6 +404,17 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       );
       const projectUrl = `/api/v1/projects/${JSON.parse(project.body).project.id}`;
       await does('PATCH /api/v1/projects/:id', () => alex.patch(projectUrl, { priority: 'high' }));
+      const task = await does('POST /api/v1/projects/:id/tasks', () =>
+        alex.post(`${projectUrl}/tasks`, { title: 'Measure' }),
+      );
+      const taskId: string = JSON.parse(task.body).task.id;
+      await does('PATCH /api/v1/tasks/:id', () =>
+        alex.patch(`/api/v1/tasks/${taskId}`, { done: true }),
+      );
+      const second = (await alex.post(`${projectUrl}/tasks`, { title: 'Buy' })).json().task.id;
+      await does('POST /api/v1/projects/:id/tasks/reorder', () =>
+        alex.post(`${projectUrl}/tasks/reorder`, { taskIds: [second, taskId] }),
+      );
       await does('POST /api/v1/projects/:id/status', () =>
         alex.post(`${projectUrl}/status`, { to: 'archived' }),
       );

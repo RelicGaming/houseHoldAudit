@@ -16,7 +16,8 @@ export type Screen =
   | 'admin'
   | 'audit'
   | 'money'
-  | 'mortgage';
+  | 'mortgage'
+  | 'bills';
 
 export function screenFor(state: {
   path: string;
@@ -36,6 +37,7 @@ export function screenFor(state: {
   if (state.path === '/audit') return 'audit';
   if (state.path === '/money') return 'money';
   if (state.path === '/mortgage') return 'mortgage';
+  if (state.path === '/bills') return 'bills';
   if (state.path === '/admin' && state.user.role === 'admin') return 'admin';
   return 'home';
 }

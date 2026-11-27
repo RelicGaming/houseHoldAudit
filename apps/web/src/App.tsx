@@ -3,6 +3,7 @@ import { api, ApiError, type Method } from './api.js';
 import { chainWarning } from './audit-view.js';
 import { Admin } from './pages/Admin.js';
 import { Audit } from './pages/Audit.js';
+import { Bills } from './pages/Bills.js';
 import { Home } from './pages/Home.js';
 import { Money } from './pages/Money.js';
 import { MoneyTabs } from './pages/MoneyTabs.js';
@@ -129,6 +130,8 @@ export function App() {
             <Mortgage api={signedInApi} timezone={timezone} />
           )}
         </div>
+      ) : screen === 'bills' ? (
+        <Bills api={signedInApi} timezone={timezone} />
       ) : screen === 'admin' ? (
         <Admin api={signedInApi} myId={user.id} />
       ) : screen === 'settings' ? (

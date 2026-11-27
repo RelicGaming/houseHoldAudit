@@ -157,6 +157,7 @@ export const financialEntries = pgTable('financial_entries', {
   payee: text('payee').notNull().default(''),
   description: text('description').notNull().default(''),
   categoryId: uuid('category_id'),
+  billInstanceId: uuid('bill_instance_id'),
   ...stamps,
 });
 
@@ -202,4 +203,30 @@ export const attachmentLinks = pgTable('attachment_links', {
   createdAt: ts('created_at').notNull().defaultNow(),
   unlinkedAt: ts('unlinked_at'),
   unlinkedBy: uuid('unlinked_by'),
+});
+
+export const bills = pgTable('bills', {
+  id: id(),
+  name: text('name').notNull(),
+  payee: text('payee').notNull().default(''),
+  categoryId: uuid('category_id'),
+  defaultAccountId: uuid('default_account_id'),
+  frequency: text('frequency').notNull(),
+  anchorDate: day('anchor_date').notNull(),
+  expectedAmountCents: cents('expected_amount_cents').notNull(),
+  splitMode: text('split_mode').notNull().default('household_default'),
+  customSplitBps: jsonb('custom_split_bps').$type<Record<string, number>>(),
+  remindDaysBefore: integer('remind_days_before').notNull().default(7),
+  active: boolean('active').notNull().default(true),
+  ...stamps,
+});
+
+export const billInstances = pgTable('bill_instances', {
+  id: id(),
+  billId: uuid('bill_id').notNull(),
+  dueDate: day('due_date').notNull(),
+  amountDueCents: cents('amount_due_cents').notNull(),
+  status: text('status').notNull().default('upcoming'),
+  skipReason: text('skip_reason'),
+  ...stamps,
 });

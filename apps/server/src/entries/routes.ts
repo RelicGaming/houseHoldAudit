@@ -175,6 +175,7 @@ export const entryRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }
             {
               ...req.body,
               kind: original.kind === 'bill_payment' ? 'bill_payment' : req.body.kind,
+              billInstanceId: original.billInstanceId,
             },
             { original, before },
           );

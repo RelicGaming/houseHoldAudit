@@ -12,6 +12,7 @@ import {
   type Share,
 } from '@hha/shared';
 import type { Recorded } from '../audit/changes.js';
+import { syncBillInstance } from '../bills/service.js';
 import type { SignedInUser } from '../auth/sessions.js';
 import type { Tx } from '../db/client.js';
 import type { Recorder } from '../db/ledger-tx.js';
@@ -42,6 +43,8 @@ export interface EntryInput {
   paidByUserId?: string | null;
   /** Undefined: the household's usual split. */
   splits?: Share[];
+  /** The bill this pays. */
+  billInstanceId?: string | null;
 }
 
 const SPLIT_KINDS = new Set(['expense', 'bill_payment', 'refund']);
@@ -150,6 +153,7 @@ export const recordedEntry = (row: EntryRow, splits: Share[]): Recorded => ({
   payee: row.payee,
   description: row.description,
   category_id: row.categoryId,
+  bill_instance_id: row.billInstanceId,
   splits: splits
     .map((s) => ({ user_id: s.userId, share_cents: s.shareCents }))
     .sort((a, b) => a.user_id.localeCompare(b.user_id)) as JsonValue,
@@ -197,6 +201,7 @@ export async function createEntry(
       payee: input.payee,
       description: input.description,
       categoryId: input.categoryId,
+      billInstanceId: input.billInstanceId,
       createdBy: actor.id,
       updatedBy: actor.id,
     },
@@ -212,6 +217,7 @@ export async function createEntry(
     diff: { before: replacing?.before ?? null, after: recordedEntry(row, splits) },
   });
   await bridgeEntry(tx, record, actor, row, account.type);
+  await syncBillInstance(tx, record, actor, row);
   return row;
 }
 
@@ -255,6 +261,7 @@ export async function reverseEntry(
       payee: original.payee,
       description: reason || `Reversal of ${describe(original)}`,
       categoryId: original.categoryId,
+      billInstanceId: original.billInstanceId,
       createdBy: actor.id,
       updatedBy: actor.id,
     },
@@ -268,5 +275,6 @@ export async function reverseEntry(
     diff: { before: null, after: recordedEntry(row, splits) },
   });
   await bridgeEntry(tx, record, actor, row, null);
+  await syncBillInstance(tx, record, actor, row);
   return row;
 }

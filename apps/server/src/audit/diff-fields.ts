@@ -103,6 +103,16 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'owner_user_id',
     'voting_round',
   ],
+  task: [
+    'title',
+    'details',
+    'assignee_user_id',
+    'due_date',
+    'estimated_cost_cents',
+    'done',
+    'removed',
+  ],
+  task_order: ['task_ids'],
   // Downloads and checks of the log itself.
   audit: [
     'format',

@@ -299,3 +299,18 @@ export const projects = pgTable('projects', {
   archivedAt: ts('archived_at'),
   ...stamps,
 });
+
+export const projectTasks = pgTable('project_tasks', {
+  id: id(),
+  projectId: uuid('project_id').notNull(),
+  position: integer('position').notNull(),
+  title: text('title').notNull(),
+  details: text('details').notNull().default(''),
+  assigneeUserId: uuid('assignee_user_id'),
+  dueDate: day('due_date'),
+  estimatedCostCents: cents('estimated_cost_cents'),
+  doneAt: ts('done_at'),
+  doneBy: uuid('done_by'),
+  removedAt: ts('removed_at'),
+  ...stamps,
+});

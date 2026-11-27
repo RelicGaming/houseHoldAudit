@@ -170,7 +170,7 @@ Admins set up the **home loan** (and every rate it has had) on the Admin page. T
 
 ## Projects
 
-**Projects** are household jobs and purchases, with a scope, an estimate, dates, a priority and someone driving them. They move from draft through voting to under way, completed and archived; they are never deleted, and an archived one cannot be changed.
+**Projects** are household jobs and purchases, with a scope, an estimate, dates, a priority and someone driving them. Each has a **checklist** of tasks with an assignee, due date and cost that can be reordered. They move from draft through voting to under way, completed and archived; they are never deleted, and an archived one cannot be changed.
 
 ## The audit log
 

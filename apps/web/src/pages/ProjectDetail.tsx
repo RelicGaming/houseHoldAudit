@@ -6,6 +6,7 @@ import { Button, Card, ErrorText } from '../ui.js';
 import { useAction, useLoad } from '../use-load.js';
 import { ProjectForm } from './ProjectForm.js';
 import type { ProjectContext } from './Projects.js';
+import { Tasks } from './Tasks.js';
 
 export function ProjectDetail({ context, id }: { context: ProjectContext; id: string }) {
   const { api, members, categories, navigate } = context;
@@ -73,6 +74,8 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
           </div>
         )}
       </Card>
+
+      <Tasks context={context} projectId={id} locked={project.status === 'archived'} />
 
       {manualMoves(project.status).length > 0 && (
         <div className="flex flex-wrap gap-2">

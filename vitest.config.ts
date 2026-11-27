@@ -25,7 +25,7 @@ export default defineConfig({
         statements: 95,
         branches: 89,
         functions: 96,
-        lines: 96,
+        lines: 97,
         'packages/shared/src/**': { statements: 92, branches: 85, functions: 100, lines: 96 },
       },
     },

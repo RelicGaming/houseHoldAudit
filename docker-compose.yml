@@ -1,6 +1,5 @@
 # House Hold Audit – copy .env.example to .env, fill in the secrets, then:
-#   docker compose up -d                      # db + migrate + app
-#   docker compose --profile backup up -d     # also nightly backups
+#   docker compose up -d                      # db + migrate + app + nightly backups
 name: householdaudit
 
 x-db-env: &db-env
@@ -80,10 +79,9 @@ services:
         condition: service_completed_successfully
     networks: [internal, default]
 
-  # Optional: nightly pg_dump into the hha_backups volume (docker compose --profile backup up -d).
+  # Nightly pg_dump and receipt copies into the hha_backups volume.
   backup:
     image: postgres:18-alpine
-    profiles: [backup]
     restart: unless-stopped
     entrypoint: ['/bin/sh', '/scripts/backup.sh']
     environment:

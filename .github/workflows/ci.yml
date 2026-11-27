@@ -57,3 +57,5 @@ jobs:
           tags: householdaudit:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Back up, destroy and restore a real stack
+        run: tools/restore-drill.sh

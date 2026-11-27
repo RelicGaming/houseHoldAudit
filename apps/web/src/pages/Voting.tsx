@@ -104,7 +104,7 @@ export function Voting(props: { context: ProjectContext; project: Project; onCha
         <p className="text-sm font-medium">
           {tallyText(panel.data)}
           {project.voteClosesAt && (
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-muted">
               Closes {formatDateTimeAU(project.voteClosesAt, timezone)}
             </span>
           )}
@@ -150,7 +150,7 @@ export function Voting(props: { context: ProjectContext; project: Project; onCha
       )}
 
       {stale.length > 0 && (
-        <details className="mt-3 text-sm text-slate-500">
+        <details className="mt-3 text-sm text-muted">
           <summary>Earlier rounds (no longer count)</summary>
           <ul className="mt-1 space-y-1">{stale.map(line)}</ul>
         </details>

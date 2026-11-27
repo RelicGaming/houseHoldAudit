@@ -43,7 +43,7 @@ export function Tasks(props: {
 
   return (
     <Card title="Tasks">
-      <p className="text-xs text-slate-500">{progressText(tasks)}</p>
+      <p className="text-xs text-muted">{progressText(tasks)}</p>
       <ErrorText>{error ?? action.error}</ErrorText>
       <ul className="divide-y divide-slate-200 dark:divide-slate-800">
         {tasks.map((task, i) => (
@@ -57,8 +57,8 @@ export function Tasks(props: {
                 onChange={(e) => change(task.id, { done: e.target.checked })}
               />
               <span>
-                <span className={task.done ? 'text-slate-400 line-through' : ''}>{task.title}</span>
-                <span className="block text-xs text-slate-500">
+                <span className={task.done ? 'text-muted line-through' : ''}>{task.title}</span>
+                <span className="block text-xs text-muted">
                   {[
                     name(task.assigneeUserId),
                     task.dueDate && `by ${formatDateAU(task.dueDate)}`,

@@ -39,7 +39,7 @@ export function NotificationPrefs({ api }: { api: Api }) {
           </div>
         </fieldset>
       ))}
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-muted">
         ntfy and Home Assistant only work once an admin has added a channel.
       </p>
     </Card>

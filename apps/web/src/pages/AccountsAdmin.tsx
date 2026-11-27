@@ -17,10 +17,15 @@ type Api = ReturnType<typeof createApi>;
 /** Loads a list and lets an action reload it, showing whatever goes wrong. */
 function useList<T>(api: Api, url: string, key: string, onChange?: () => void) {
   const [items, setItems] = useState<T[]>([]);
+  /** Whether the server has answered, so an empty list is not claimed too soon. */
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
     api<Record<string, T[]>>('GET', url)
-      .then((res) => setItems(res[key] ?? []))
+      .then((res) => {
+        setItems(res[key] ?? []);
+        setLoaded(true);
+      })
       .catch((e: Error) => setError(e.message));
   }, [api, url, key]);
   useEffect(load, [load]);
@@ -33,7 +38,7 @@ function useList<T>(api: Api, url: string, key: string, onChange?: () => void) {
       })
       .catch((e: Error) => setError(e.message));
   };
-  return { items, error, load, act };
+  return { items, loaded, error, load, act };
 }
 
 export function Accounts(props: {
@@ -64,12 +69,15 @@ export function Accounts(props: {
   return (
     <Card title="Accounts">
       <ErrorText>{list.error}</ErrorText>
+      {list.loaded && list.items.length === 0 && (
+        <p className="text-sm text-muted">No accounts yet. Add the household’s accounts below.</p>
+      )}
       <ul className="divide-y divide-slate-200 dark:divide-slate-800">
         {list.items.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-            <span className={a.archived ? 'text-slate-400' : ''}>
+            <span className={a.archived ? 'text-muted' : ''}>
               <span className="font-medium">{accountLabel(a)}</span>
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-muted">
                 {ACCOUNT_TYPE_LABELS[a.type]} · {owner(a.ownerUserId)}
                 {a.tracksBalance &&
                   ` · opened at ${formatCents(a.openingBalanceCents)} on ${formatDateAU(a.openingDate)}`}
@@ -128,7 +136,7 @@ export function Accounts(props: {
           defaultValue={todayIn()}
           required
         />
-        <p className="text-xs text-slate-500 sm:col-span-2">
+        <p className="text-xs text-muted sm:col-span-2">
           For a home loan, the balance is what is owed, as a positive amount. For a credit card,
           what is owed is negative.
         </p>
@@ -165,7 +173,7 @@ export function Categories({ api }: { api: Api }) {
               .filter((c) => c.appliesTo === use)
               .map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 py-1 text-sm">
-                  <span className={c.archived ? 'text-slate-400' : ''}>
+                  <span className={c.archived ? 'text-muted' : ''}>
                     {c.name}
                     {c.archived ? ' · archived' : ''}
                   </span>

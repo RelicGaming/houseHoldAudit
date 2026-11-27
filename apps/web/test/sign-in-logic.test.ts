@@ -65,6 +65,16 @@ describe('choosing a password', () => {
 });
 
 describe('talking to the server', () => {
+  it('says plainly when the server cannot be reached', async () => {
+    const offline = createApi(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(offline('GET', '/api/v1/x')).rejects.toMatchObject({
+      code: 'unreachable',
+      message: 'Can’t reach the server. Check your connection and try again.',
+    });
+  });
+
   const respond = (status: number, body?: object) => {
     const calls: [string, RequestInit][] = [];
     const api = createApi(async (url, init) => {

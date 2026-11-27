@@ -19,7 +19,7 @@ function ChannelRow(props: { api: Api; channel: Channel; who: string; reload: ()
     <li className="space-y-2 py-3 text-sm">
       <p>
         <span className="font-medium">{channel.name}</span>
-        <span className="block text-xs text-slate-500">
+        <span className="block text-xs text-muted">
           {CHANNEL_TYPES[channel.type]} · {channel.target} · {props.who}
           {channel.enabled ? '' : ' · switched off'}
         </span>
@@ -85,7 +85,7 @@ export function ChannelsAdmin({ api, people }: { api: Api; people: Person[] }) {
     <Card title="Notification channels">
       <ErrorText>{error}</ErrorText>
       {data?.channels.length === 0 && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted">
           None yet. Notifications show in the app; add a channel to push them to phones.
         </p>
       )}
@@ -133,7 +133,7 @@ export function ChannelsAdmin({ api, people }: { api: Api; people: Person[] }) {
           <Field label="Webhook ID" name="webhookId" required maxLength={128} autoComplete="off" />
         )}
         <div className="sm:col-span-2">
-          <p className="mb-2 text-xs text-slate-500">
+          <p className="mb-2 text-xs text-muted">
             The topic, token and webhook ID are stored encrypted and not shown again.
           </p>
           <Button type="submit" disabled={add.busy}>

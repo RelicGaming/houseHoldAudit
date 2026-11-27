@@ -71,7 +71,7 @@ function People(props: { api: Api; myId: string; people: Person[]; reload: () =>
         <div role="status" className="mb-3 rounded-md border border-amber-400 p-3 text-sm">
           One-time password for <strong>{issued.username}</strong>:{' '}
           <code className="font-mono text-base">{issued.password}</code>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Pass it on now; it is not shown again. They can change it in Settings.
           </p>
           <Button kind="quiet" onClick={() => setIssued(null)}>
@@ -85,7 +85,7 @@ function People(props: { api: Api; myId: string; people: Person[]; reload: () =>
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
             <span>
               <span className="font-medium">{p.displayName}</span>
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-muted">
                 {p.username} · {p.role}
                 {p.status === 'disabled' ? ' · disabled' : ''}
                 {p.totpEnabled ? ' · two-factor on' : ''}
@@ -244,7 +244,7 @@ function Household(props: {
           Require two-factor sign-in for everyone
         </label>
         <ErrorText>{error}</ErrorText>
-        {saved && <p className="text-sm text-emerald-700">Saved.</p>}
+        {saved && <p className="text-sm text-good">Saved.</p>}
         <Button type="submit" disabled={busy}>
           Save household settings
         </Button>
@@ -279,7 +279,7 @@ export function Admin({ api, myId, timezone }: { api: Api; myId: string; timezon
       <ErrorText>{error}</ErrorText>
       <People api={api} myId={myId} people={people} reload={load} />
       {settings && <Household api={api} initial={settings} people={people} reload={load} />}
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted">
         Dates and nightly jobs follow the timezone <strong>{timezone}</strong>. It is set with{' '}
         <code>TZ</code> in the server’s <code>.env</code> file; restart the app after changing it.
       </p>

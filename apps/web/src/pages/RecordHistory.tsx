@@ -41,7 +41,7 @@ export function RecordHistory(props: { api: Api; type: string; id: string; timez
         {events.map((e) => (
           <li key={e.seq}>
             {formatDateTimeAU(e.occurredAt, props.timezone)} · {e.summary}{' '}
-            <span className="text-slate-500">#{e.seq}</span>
+            <span className="text-muted">#{e.seq}</span>
           </li>
         ))}
       </ul>

@@ -78,7 +78,7 @@ export function Loans({ api, version }: { api: Api; version: number }) {
             {formatCents(loan.originalPrincipalCents)} on {formatDateAU(loan.settlementDate)} ·{' '}
             {loan.termMonths / 12} years · repaying {formatCents(loan.scheduledRepaymentCents)}
           </p>
-          <ul className="text-xs text-slate-500">
+          <ul className="text-xs text-muted">
             {loan.rates.map((r) => (
               <li key={r.id}>
                 {rateText(r.rateBps)} from {formatDateAU(r.effectiveDate)}

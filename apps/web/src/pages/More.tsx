@@ -32,7 +32,7 @@ export function More(props: {
         </div>
       </Card>
       {meta && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           v{meta.version} · {meta.currency} · {meta.timezone}
         </p>
       )}

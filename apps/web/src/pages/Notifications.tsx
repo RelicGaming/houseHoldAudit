@@ -35,7 +35,7 @@ export function Notifications(props: {
         </Button>
       )}
       <Card title="Newest first">
-        {data?.notifications.length === 0 && <p className="text-sm text-slate-500">Nothing yet.</p>}
+        {data?.notifications.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
           {data?.notifications.map((n) => (
             <li key={n.id}>
@@ -49,7 +49,7 @@ export function Notifications(props: {
                   {n.title}
                 </span>
                 {n.body && <span className="block">{n.body}</span>}
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-muted">
                   {formatDateTimeAU(n.createdAt, timezone)}
                 </span>
               </button>

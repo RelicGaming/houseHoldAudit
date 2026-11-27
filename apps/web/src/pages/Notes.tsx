@@ -83,7 +83,7 @@ function OneNote(props: { context: NoteContext; note: Note; reload: () => void }
     <div className="space-y-1">
       <p>
         <span className="font-medium">{author}</span>{' '}
-        <span className="text-slate-500">
+        <span className="text-muted">
           {noteStatus(note)} · {formatDateTimeAU(note.createdAt, timezone)}
           {note.edited ? ' · edited' : ''}
         </span>
@@ -115,6 +115,7 @@ export function Notes(props: { context: NoteContext; on: string; onChange?: () =
   return (
     <div className="space-y-3 rounded-md bg-slate-100 p-3 text-xs dark:bg-slate-800">
       <ErrorText>{error}</ErrorText>
+      {data?.notes.length === 0 && <p>No notes yet.</p>}
       {threadNotes(data?.notes ?? []).map(({ note, replies }) => (
         <div key={note.id} className="space-y-2">
           <OneNote context={context} note={note} reload={reload} />

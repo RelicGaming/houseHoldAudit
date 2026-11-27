@@ -149,6 +149,14 @@ The two files in `tools/` are built from the shared verification code. After cha
 
 Run the app locally: start a database (for example `docker compose up -d db migrate`), put `DB_HOST=localhost`, `DB_USER` and `DB_PASSWORD` in `.env`, publish the db port, then run `npm run dev:server` and `npm run dev:web`. Vite serves on port 5173 and passes `/api` through to port 8080.
 
+### Accessibility check
+
+`tools/a11y-check.mjs` runs [axe-core](https://github.com/dequelabs/axe-core) on every screen of a running **demo** copy, in light and dark, at phone and desktop width. It needs Google Chrome.
+
+```bash
+A11Y_URL=http://localhost:8080 A11Y_USER=alex A11Y_PASSWORD=demo-password node tools/a11y-check.mjs
+```
+
 ## Configuration
 
 All settings are in [`.env.example`](.env.example), with comments. The defaults are AUD, `DD/MM/YYYY`, `en-AU` and `TZ=Australia/Brisbane`.

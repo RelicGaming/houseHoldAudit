@@ -43,7 +43,7 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
         All projects
       </a>
       <h1 className="text-2xl font-semibold tracking-tight">{project.title}</h1>
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-muted">
         {STATUS_LABELS[project.status]} · driven by {owner}
         {category && ` · ${category}`}
         {project.priority !== 'normal' && ` · ${project.priority} priority`}
@@ -77,7 +77,7 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
                 {pins.data!.notes.map((n) => (
                   <li key={n.id}>
                     <span className="font-medium">{noteStatus(n)}</span>
-                    {n.taskId && <span className="text-slate-500"> (on a task)</span>}: {n.body}
+                    {n.taskId && <span className="text-muted"> (on a task)</span>}: {n.body}
                   </li>
                 ))}
               </ul>

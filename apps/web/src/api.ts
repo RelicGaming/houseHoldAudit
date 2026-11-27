@@ -29,11 +29,24 @@ async function readReply<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+/** The request, or a plain explanation when it never got there. */
+async function reach(fetchFn: typeof fetch, url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetchFn(url, init);
+  } catch {
+    throw new ApiError(
+      0,
+      'unreachable',
+      'Can’t reach the server. Check your connection and try again.',
+    );
+  }
+}
+
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export function createApi(fetchFn: typeof fetch = (...args) => fetch(...args)) {
   return async function api<T = unknown>(method: Method, url: string, body?: object): Promise<T> {
-    const res = await fetchFn(url, {
+    const res = await reach(fetchFn, url, {
       method,
       headers: {
         accept: 'application/json',
@@ -50,7 +63,7 @@ export const api = createApi();
 /** Sends a file as the whole request body; the server works out what it is. */
 export function createUpload(fetchFn: typeof fetch = (...args) => fetch(...args)) {
   return async function upload(name: string, file: Blob) {
-    const res = await fetchFn(`/api/v1/attachments?${new URLSearchParams({ name })}`, {
+    const res = await reach(fetchFn, `/api/v1/attachments?${new URLSearchParams({ name })}`, {
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/octet-stream' },
       body: file,

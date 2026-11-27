@@ -52,7 +52,7 @@ function Receipts(props: {
             <a href={`/api/v1/attachments/${file.id}`} download className="underline">
               {file.name}
             </a>
-            <span className="text-slate-500">{fileSize(file.sizeBytes)}</span>
+            <span className="text-muted">{fileSize(file.sizeBytes)}</span>
             <button
               type="button"
               className="underline"
@@ -105,10 +105,10 @@ function Row(props: {
   return (
     <li className="space-y-2 py-3 text-sm">
       <div className="flex justify-between gap-3">
-        <span className={settled ? 'text-slate-400' : ''}>
+        <span className={settled ? 'text-muted' : ''}>
           <span className="font-medium">{entry.payee || KIND_LABELS[entry.kind]}</span>
           {mark && <span className="ml-2 rounded border px-1 text-xs">{mark}</span>}
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-muted">
             {formatDateAU(entry.entryDate)} · {KIND_LABELS[entry.kind]}
             {account && ` · ${accountLabel(account)}`}
             {category && ` · ${category}`}
@@ -116,19 +116,19 @@ function Row(props: {
           </span>
           {entry.description && <span className="block text-xs">{entry.description}</span>}
           {entry.projectId && (
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-muted">
               Project: {choices.projects.find((p) => p.id === entry.projectId)?.title ?? '…'}
             </span>
           )}
           {entry.splits.length > 0 && (
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-muted">
               {entry.splits
                 .map((s) => `${name(s.userId)} ${formatCents(s.shareCents)}`)
                 .join(' · ')}
             </span>
           )}
         </span>
-        <span className={`tabular-nums ${entry.amountCents > 0 ? 'text-emerald-700' : ''}`}>
+        <span className={`tabular-nums ${entry.amountCents > 0 ? 'text-good' : ''}`}>
           {formatCents(entry.amountCents)}
         </span>
       </div>
@@ -298,7 +298,7 @@ export function Money({ api, timezone, me }: { api: Api; timezone: string; me: U
           </div>
         </form>
         <ErrorText>{error}</ErrorText>
-        {entries.length === 0 && <p className="text-sm text-slate-500">Nothing to show.</p>}
+        {entries.length === 0 && <p className="text-sm text-muted">Nothing to show.</p>}
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
           {entries.map((e) => (
             <Row

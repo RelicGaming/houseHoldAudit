@@ -6,7 +6,7 @@ import type { Health } from '../status.js';
 import { Card, ErrorText } from '../ui.js';
 import { useLoad, type Api } from '../use-load.js';
 
-const muted = 'text-sm text-slate-500';
+const muted = 'text-sm text-muted';
 
 export function Home(props: {
   api: Api;
@@ -29,11 +29,7 @@ export function Home(props: {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Welcome home, {props.name}</h1>
-        {data && (
-          <p className="mt-1 text-slate-600 dark:text-slate-400">
-            Today is {formatDateAU(data.today)}.
-          </p>
-        )}
+        {data && <p className="mt-1 text-muted">Today is {formatDateAU(data.today)}.</p>}
       </div>
       <ErrorText>{props.error ? `Can't reach the server: ${props.error}` : error}</ErrorText>
       {!data && !error && <p className={muted}>Loading…</p>}
@@ -50,9 +46,7 @@ export function Home(props: {
                     className="group block py-1"
                   >
                     <span className="font-medium group-hover:underline">{v.title}</span>
-                    <span className="block py-0.5 text-xs text-slate-500">
-                      {voteLine(v, timezone)}
-                    </span>
+                    <span className="block py-0.5 text-xs text-muted">{voteLine(v, timezone)}</span>
                   </AppLink>
                 </li>
               ))}
@@ -66,7 +60,7 @@ export function Home(props: {
                   <AppLink to="/bills" navigate={navigate} className="group block py-1">
                     <span className="font-medium group-hover:underline">{b.name}</span>
                     <span
-                      className={`block py-0.5 text-xs ${b.overdue ? 'font-medium text-red-700 dark:text-red-400' : 'text-slate-500'}`}
+                      className={`block py-0.5 text-xs ${b.overdue ? 'font-medium text-bad' : 'text-muted'}`}
                     >
                       {billLine(b)}
                     </span>
@@ -103,7 +97,7 @@ export function Home(props: {
               {data.activity.map((a) => (
                 <li key={a.seq}>
                   {a.summary}
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {formatDateTimeAU(a.occurredAt, timezone)} · {a.actorUsername}
                   </p>
                 </li>
@@ -112,13 +106,11 @@ export function Home(props: {
             <p className="mt-3 text-sm">{link('/audit', 'See the whole audit log')}</p>
           </Card>
           <Card title="Audit log">
-            <p
-              className={`text-sm ${data.chain.ok === false ? 'font-medium text-red-700 dark:text-red-400' : ''}`}
-            >
+            <p className={`text-sm ${data.chain.ok === false ? 'font-medium text-bad' : ''}`}>
               {chainLine(data.chain, timezone)}
             </p>
             {health?.head && (
-              <p className="mt-2 break-all font-mono text-xs text-slate-500">
+              <p className="mt-2 break-all font-mono text-xs text-muted">
                 #{health.head.seq.toLocaleString('en-AU')} {health.head.entry_hash}
               </p>
             )}

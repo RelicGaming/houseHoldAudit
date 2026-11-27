@@ -57,9 +57,7 @@ function Password({ api }: { api: Api }) {
           required
         />
         <ErrorText>{error}</ErrorText>
-        {done && (
-          <p className="text-sm text-emerald-700">Changed. Your other devices were signed out.</p>
-        )}
+        {done && <p className="text-sm text-good">Changed. Your other devices were signed out.</p>}
         <Button type="submit" disabled={busy}>
           Change password
         </Button>
@@ -92,8 +90,8 @@ function Devices({ api, timezone }: { api: Api; timezone: string }) {
           <li key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm">
             <span>
               <span className="font-medium">{describeDevice(d.userAgent ?? '')}</span>
-              {d.current && <span className="ml-2 text-xs text-emerald-700">this device</span>}
-              <span className="block text-xs text-slate-500">
+              {d.current && <span className="ml-2 text-xs text-good">this device</span>}
+              <span className="block text-xs text-muted">
                 Last used {formatDateTimeAU(new Date(d.lastSeenAt), timezone)}
                 {d.ip ? ` · ${d.ip}` : ''}
               </span>

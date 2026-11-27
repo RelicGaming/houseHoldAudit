@@ -9,7 +9,16 @@ export default tseslint.config(
   {
     // Plain Node scripts (build.mjs, this file) aren't type-checked; tell ESLint about Node globals.
     files: ['**/*.js', '**/*.mjs'],
-    languageOptions: { globals: { URL: 'readonly', process: 'readonly', console: 'readonly' } },
+    languageOptions: {
+      globals: {
+        URL: 'readonly',
+        process: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        setTimeout: 'readonly',
+        WebSocket: 'readonly',
+      },
+    },
   },
   {
     rules: {

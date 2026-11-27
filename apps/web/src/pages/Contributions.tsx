@@ -53,14 +53,14 @@ export function ContributionsPage({ api }: { api: Api }) {
                 <span className="font-medium">{name(m.userId)}</span>
                 <span className="tabular-nums">{balanceText(m.balanceCents)}</span>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 Paid for costs {formatCents(m.paidCents)} · Put in {formatCents(m.putInCents)} ·
                 Share of costs {formatCents(m.shareCents)}
               </p>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-muted">
           What the joint money has over or under is first shared the way the household splits
           things, so a person is only behind if they have put in less than their part.
         </p>

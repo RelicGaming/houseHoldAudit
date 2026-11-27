@@ -25,6 +25,7 @@ import { setupRoutes } from './auth/setup-routes.js';
 import { billRoutes } from './bills/routes.js';
 import { categoryRoutes } from './categories/routes.js';
 import { entryRoutes } from './entries/routes.js';
+import { listingRoutes } from './listings/routes.js';
 import { dashboardRoutes } from './dashboard/routes.js';
 import { channelRoutes } from './notifications/channel-routes.js';
 import { notificationRoutes } from './notifications/routes.js';
@@ -123,7 +124,8 @@ export async function buildApp(deps: AppDeps) {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", ...(config.API_DOCS ? ["'unsafe-inline'"] : [])],
-        imgSrc: ["'self'", 'data:', 'blob:'],
+        // https: for listing photos, which are shown from the sites that list them.
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         objectSrc: ["'none'"],
@@ -230,6 +232,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(projectRoutes, { db });
   await app.register(taskRoutes, { db });
   await app.register(voteRoutes, { db, config });
+  await app.register(listingRoutes, { db });
   await app.register(dashboardRoutes, { db, config, monitor });
   await app.register(notificationRoutes, { db });
   await app.register(channelRoutes, { db, config });

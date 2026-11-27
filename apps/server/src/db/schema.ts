@@ -377,3 +377,23 @@ export const notificationDeliveries = pgTable('notification_deliveries', {
   nextAttemptAt: ts('next_attempt_at').notNull().defaultNow(),
   sentAt: ts('sent_at'),
 });
+
+export const listings = pgTable('listings', {
+  id: id(),
+  url: text('url').notNull().default(''),
+  address: text('address').notNull(),
+  priceText: text('price_text').notNull().default(''),
+  priceCents: cents('price_cents'),
+  bedrooms: integer('bedrooms'),
+  bathrooms: integer('bathrooms'),
+  carSpaces: integer('car_spaces'),
+  landSizeM2: integer('land_size_m2'),
+  propertyType: text('property_type').notNull().default(''),
+  description: text('description').notNull().default(''),
+  features: text('features').array().notNull().default([]),
+  photos: text('photos').array().notNull().default([]),
+  agent: text('agent').notNull().default(''),
+  inspections: text('inspections').notNull().default(''),
+  status: text('status').notNull().default('considering'),
+  ...stamps,
+});

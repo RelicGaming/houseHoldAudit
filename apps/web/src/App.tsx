@@ -7,6 +7,7 @@ import { Bills } from './pages/Bills.js';
 import { ContributionsPage } from './pages/Contributions.js';
 import { Home } from './pages/Home.js';
 import { Money } from './pages/Money.js';
+import { Listings } from './pages/Listings.js';
 import { More } from './pages/More.js';
 import { Notifications } from './pages/Notifications.js';
 import { QuickAdd } from './pages/QuickAdd.js';
@@ -152,6 +153,8 @@ export function App() {
         <Bills api={signedInApi} timezone={timezone} me={user} />
       ) : screen === 'admin' ? (
         <Admin api={signedInApi} myId={user.id} timezone={timezone} />
+      ) : screen === 'listings' ? (
+        <Listings api={signedInApi} path={path} navigate={navigate} />
       ) : screen === 'more' ? (
         <More user={user} meta={meta} navigate={navigate} onSignOut={signOut} />
       ) : screen === 'notifications' ? (

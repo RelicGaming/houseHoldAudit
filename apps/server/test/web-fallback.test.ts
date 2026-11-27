@@ -60,6 +60,14 @@ describe('serving the web app', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 
+  it('lets listing photos load from their sites, and nothing else from elsewhere', async () => {
+    const res = await app.inject({ method: 'GET', url: '/' });
+    const policy = res.headers['content-security-policy'] as string;
+    expect(policy).toContain("img-src 'self' data: blob: https:;");
+    expect(policy).toContain("default-src 'self';");
+    expect(policy).toContain("script-src 'self';");
+  });
+
   it('looks only in WEB_DIST_DIR when it is set', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'hha-web-empty-'));
     const unbuilt = await buildApp({

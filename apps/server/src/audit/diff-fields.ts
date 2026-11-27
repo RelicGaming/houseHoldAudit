@@ -116,6 +116,23 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'removed',
   ],
   task_order: ['task_ids'],
+  listing: [
+    'url',
+    'address',
+    'price_text',
+    'price_cents',
+    'bedrooms',
+    'bathrooms',
+    'car_spaces',
+    'land_size_m2',
+    'property_type',
+    'description',
+    'features',
+    'photos',
+    'agent',
+    'inspections',
+    'status',
+  ],
   // Never the topic, token or webhook id.
   notification_channel: ['type', 'name', 'user_id', 'enabled', 'target'],
   // One field per event, each saying where that person gets it.

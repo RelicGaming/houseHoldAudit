@@ -28,6 +28,7 @@ const SCREENS = [
   '/projects/:first',
   '/money',
   '/mortgage',
+  '/listings',
   '/contributions',
   '/notifications',
   '/more',

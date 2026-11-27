@@ -234,6 +234,9 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         alex.post(`${person}/reset-password`),
       );
       secrets.push(JSON.parse(reset.body).temporaryPassword);
+      await t.sql`UPDATE users SET totp_enabled_at = now(), totp_secret_enc = '\\x00'
+                   WHERE id = ${user.id}`;
+      await does('POST /api/v1/users/:id/reset-totp', () => alex.post(`${person}/reset-totp`));
       await does('PATCH /api/v1/household', () => alex.patch('/api/v1/household', { name: 'New' }));
       await does('GET /api/v1/audit/verify', () => alex.get('/api/v1/audit/verify'));
       await does('GET /api/v1/audit/export.json', () => alex.get('/api/v1/audit/export.json'));

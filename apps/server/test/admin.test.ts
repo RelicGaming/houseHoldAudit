@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { base32Decode, totpCode } from '../src/auth/totp.js';
 import { browser, startTestApp, type TestApp } from './helpers/test-app.js';
 import { hasTestDb } from './helpers/test-db.js';
 
@@ -22,7 +23,8 @@ describe.skipIf(!hasTestDb)('admin: users and household', () => {
   });
   beforeEach(async () => {
     await t.sql`UPDATE users SET role = CASE username WHEN 'alex' THEN 'admin' ELSE 'member' END,
-                  status = 'active', failed_logins = 0, locked_until = NULL`;
+                  status = 'active', failed_logins = 0, locked_until = NULL,
+                  totp_secret_enc = NULL, totp_enabled_at = NULL, totp_last_step = NULL`;
     await t.sql`UPDATE household SET require_totp = false, default_split_mode = 'equal',
                   default_split_bps = NULL`;
   });
@@ -219,6 +221,92 @@ describe.skipIf(!hasTestDb)('admin: users and household', () => {
       const admin = await signedIn('alex');
       const res = await admin.post(`/api/v1/users/${(await person('alex')).id}/reset-password`);
       expect(res.statusCode).toBe(409);
+    });
+  });
+
+  describe('resetting lost two-factor', () => {
+    /** Sam signs in, then turns two-factor on. */
+    const enrolSam = async () => {
+      const b = await signedIn('sam');
+      const { secret } = (
+        await b.post('/api/v1/auth/totp/setup', { password: t.passwords.sam })
+      ).json();
+      const res = await b.post('/api/v1/auth/totp/enable', {
+        code: totpCode(base32Decode(secret)),
+      });
+      expect(res.statusCode).toBe(200);
+      return b;
+    };
+    const reset = async (username: string) => {
+      const admin = await signedIn('alex');
+      return admin.post(`/api/v1/users/${(await person(username)).id}/reset-totp`);
+    };
+
+    it('turns it off, signs them out and records who did it', async () => {
+      const samBrowser = await enrolSam();
+      const res = await reset('sam');
+      expect(res.statusCode).toBe(200);
+      expect(res.json().user.totpEnabled).toBe(false);
+      expect(await lastEvent()).toMatchObject({
+        action: 'user.totp_reset',
+        actor_username: 'alex',
+      });
+      expect((await samBrowser.get('/api/v1/auth/me')).statusCode).toBe(401);
+      // The password alone is enough again.
+      expect((await browser(t.app).login('sam', t.passwords.sam)).json().user).toBeDefined();
+    });
+
+    it('leaves no usable secret or recovery code behind, and lifts a lockout', async () => {
+      await enrolSam();
+      await t.sql`UPDATE users SET failed_logins = 9, locked_until = now() + interval '1 hour'
+                   WHERE username = 'sam'`;
+      await reset('sam');
+      const [row] = await t.sql`
+        SELECT totp_secret_enc, totp_enabled_at, failed_logins, locked_until,
+               (SELECT count(*)::int FROM totp_recovery_codes c
+                 WHERE c.user_id = u.id AND used_at IS NULL) AS codes
+          FROM users u WHERE username = 'sam'`;
+      expect(row).toMatchObject({
+        totp_secret_enc: null,
+        totp_enabled_at: null,
+        failed_logins: 0,
+        locked_until: null,
+        codes: 0,
+      });
+    });
+
+    it('makes them set it up again when the household requires it', async () => {
+      await enrolSam();
+      const admin = await signedIn('alex');
+      const sam = await person('sam');
+      await t.sql`UPDATE household SET require_totp = true`;
+      await t.sql`UPDATE users SET totp_enabled_at = now(), totp_secret_enc = '\\x00'
+                   WHERE username = 'alex'`;
+      await t.sql`UPDATE sessions SET mfa_passed = true`;
+      expect((await admin.post(`/api/v1/users/${sam.id}/reset-totp`)).statusCode).toBe(200);
+      const again = browser(t.app);
+      await again.login('sam', t.passwords.sam);
+      expect((await again.get('/api/v1/auth/me')).json().totpEnrolmentRequired).toBe(true);
+    });
+
+    it('writes nothing for someone who does not have it on', async () => {
+      const admin = await signedIn('alex');
+      const jordan = await person('jordan');
+      const before = await eventCount();
+      expect((await admin.post(`/api/v1/users/${jordan.id}/reset-totp`)).statusCode).toBe(200);
+      expect(await eventCount()).toBe(before);
+    });
+
+    it('is not how you turn off your own', async () => {
+      const res = await reset('alex');
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toMatchObject({ error: 'not_yourself' });
+    });
+
+    it('is for admins only', async () => {
+      const b = await signedIn('jordan');
+      const res = await b.post(`/api/v1/users/${(await person('sam')).id}/reset-totp`);
+      expect(res.statusCode).toBe(403);
     });
   });
 

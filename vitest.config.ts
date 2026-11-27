@@ -15,6 +15,7 @@ export default defineConfig({
       exclude: [
         'apps/server/src/server.ts',
         'apps/server/src/verify-audit.ts',
+        'apps/server/src/reset-two-factor.ts',
         'apps/web/src/use-*.ts',
         'apps/web/src/status.ts',
       ],

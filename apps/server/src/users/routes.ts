@@ -4,7 +4,7 @@
  * the same order sign-in uses, so they cannot deadlock.
  */
 import { randomBytes } from 'node:crypto';
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, or, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { JsonValue } from '@hha/shared';
@@ -12,7 +12,8 @@ import { appendAudit } from '../audit/append.js';
 import { hashPassword } from '../auth/password.js';
 import { revokeAllSessions, type SignedInUser } from '../auth/sessions.js';
 import type { Db, Tx } from '../db/client.js';
-import { totpRecoveryCodes, users } from '../db/schema.js';
+import { users } from '../db/schema.js';
+import { clearTwoFactor } from './two-factor-reset.js';
 import { errorBody, Refused, refuse } from '../http/errors.js';
 
 type UserRow = typeof users.$inferSelect;
@@ -362,18 +363,7 @@ export const userRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db })
           const { target } = await lockForChange(tx, req.params.id);
           if (!target.totpEnabledAt) return target;
 
-          const saved = await update(tx, actor, target.id, {
-            totpSecretEnc: null,
-            totpEnabledAt: null,
-            totpLastStep: null,
-            failedLogins: 0,
-            lockedUntil: null,
-          });
-          await tx
-            .update(totpRecoveryCodes)
-            .set({ usedAt: new Date() })
-            .where(and(eq(totpRecoveryCodes.userId, target.id), isNull(totpRecoveryCodes.usedAt)));
-          await revokeAllSessions(tx, target.id);
+          const saved = await clearTwoFactor(tx, target.id, actor.id);
           await record(
             tx,
             actor,

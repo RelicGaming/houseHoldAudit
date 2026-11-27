@@ -44,6 +44,9 @@ COPY --from=build /src/tools/audit-verifier.html /src/tools/verify-audit.mjs ./t
 # `docker compose exec app verify-audit --db`
 RUN printf '#!/bin/sh\nexec node /app/dist/verify-audit.js "$@"\n' > /usr/local/bin/verify-audit \
  && chmod +x /usr/local/bin/verify-audit
+# `docker compose exec app reset-two-factor <username>`: for an admin who cannot get in.
+RUN printf '#!/bin/sh\nexec node /app/dist/reset-two-factor.js "$@"\n' > /usr/local/bin/reset-two-factor \
+ && chmod +x /usr/local/bin/reset-two-factor
 USER node
 EXPOSE 8080
 VOLUME ["/data/uploads"]

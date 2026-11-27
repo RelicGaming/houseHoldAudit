@@ -21,3 +21,28 @@ body {
     Roboto,
     sans-serif;
 }
+
+/* Fingers need bigger targets than a mouse does (44 px). */
+@media (pointer: coarse), (width < 40rem) {
+  button,
+  select,
+  summary,
+  nav a,
+  input:not([type='checkbox'], [type='radio']) {
+    min-height: 2.75rem;
+  }
+
+  /* Links and labels that stand on their own; links within a sentence stay as they are. */
+  label.cursor-pointer,
+  .tap {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

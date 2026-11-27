@@ -30,7 +30,7 @@ interface Verification {
 }
 
 const linkStyle =
-  'rounded-md border border-slate-300 px-3 py-2 text-sm font-medium dark:border-slate-700';
+  'tap rounded-md border border-slate-300 px-3 py-2 text-sm font-medium dark:border-slate-700';
 
 function Row(props: { entry: Entry; timezone: string; onHistory: (e: Entry) => void }) {
   const { entry, timezone } = props;

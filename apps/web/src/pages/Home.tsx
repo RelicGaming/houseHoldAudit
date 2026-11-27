@@ -1,6 +1,7 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { formatCents, formatDateAU, formatDateTimeAU } from '@hha/shared';
 import { billLine, chainLine, moneyRows, voteLine, type Dashboard } from '../dashboard-logic.js';
+import { AppLink } from '../link.js';
 import type { Health } from '../status.js';
 import { Card, ErrorText } from '../ui.js';
 import { useLoad, type Api } from '../use-load.js';
@@ -19,16 +20,9 @@ export function Home(props: {
   const { api, health, timezone, navigate } = props;
   const { data, error } = useLoad<Dashboard>(api, '/api/v1/dashboard');
   const link = (to: string, children: ReactNode) => (
-    <a
-      href={to}
-      className="font-medium underline-offset-2 hover:underline"
-      onClick={(e: MouseEvent) => {
-        e.preventDefault();
-        navigate(to);
-      }}
-    >
+    <AppLink to={to} navigate={navigate}>
       {children}
-    </a>
+    </AppLink>
   );
 
   return (
@@ -50,8 +44,16 @@ export function Home(props: {
             <ul className="space-y-2 text-sm">
               {data.votes.map((v) => (
                 <li key={v.projectId}>
-                  {link(`/projects/${v.projectId}`, v.title)}
-                  <p className="text-xs text-slate-500">{voteLine(v, timezone)}</p>
+                  <AppLink
+                    to={`/projects/${v.projectId}`}
+                    navigate={navigate}
+                    className="group block py-1"
+                  >
+                    <span className="font-medium group-hover:underline">{v.title}</span>
+                    <span className="block py-0.5 text-xs text-slate-500">
+                      {voteLine(v, timezone)}
+                    </span>
+                  </AppLink>
                 </li>
               ))}
             </ul>
@@ -61,12 +63,14 @@ export function Home(props: {
             <ul className="space-y-2 text-sm">
               {data.bills.map((b) => (
                 <li key={b.instanceId}>
-                  {link('/bills', b.name)}
-                  <p
-                    className={`text-xs ${b.overdue ? 'font-medium text-red-700 dark:text-red-400' : 'text-slate-500'}`}
-                  >
-                    {billLine(b)}
-                  </p>
+                  <AppLink to="/bills" navigate={navigate} className="group block py-1">
+                    <span className="font-medium group-hover:underline">{b.name}</span>
+                    <span
+                      className={`block py-0.5 text-xs ${b.overdue ? 'font-medium text-red-700 dark:text-red-400' : 'text-slate-500'}`}
+                    >
+                      {billLine(b)}
+                    </span>
+                  </AppLink>
                 </li>
               ))}
             </ul>

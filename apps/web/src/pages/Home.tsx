@@ -29,7 +29,7 @@ export function Home(props: {
     <>
       <h1 className="text-2xl font-semibold tracking-tight">Welcome home, {props.name}</h1>
       <p className="mt-1 text-slate-600 dark:text-slate-400">
-        Today is {formatDateAU(todayIn(timezone))}. Bills, projects and money arrive in later
+        Today is {formatDateAU(todayIn(timezone))}. Projects and the dashboard arrive in later
         slices.
       </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

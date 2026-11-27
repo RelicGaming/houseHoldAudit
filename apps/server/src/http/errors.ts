@@ -6,7 +6,7 @@ export const errorBody = z.object({ error: z.string(), message: z.string() });
 /** Thrown inside a transaction to roll it back and answer with an error. */
 export class Refused extends Error {
   constructor(
-    readonly status: 400 | 404 | 409,
+    readonly status: 400 | 403 | 404 | 409,
     readonly code: string,
     message: string,
   ) {

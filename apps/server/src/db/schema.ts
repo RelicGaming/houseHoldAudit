@@ -263,3 +263,19 @@ export const accountStatements = pgTable('account_statements', {
   createdAt: ts('created_at').notNull().defaultNow(),
   createdBy: uuid('created_by'),
 });
+
+export const notes = pgTable('notes', {
+  id: id(),
+  parentNoteId: uuid('parent_note_id'),
+  financialEntryId: uuid('financial_entry_id'),
+  billId: uuid('bill_id'),
+  authorUserId: uuid('author_user_id').notNull(),
+  kind: text('kind').notNull(),
+  bodyMd: text('body_md').notNull(),
+  resolution: text('resolution'),
+  resolvedBy: uuid('resolved_by'),
+  resolvedAt: ts('resolved_at'),
+  editedAt: ts('edited_at'),
+  retractedAt: ts('retracted_at'),
+  createdAt: ts('created_at').notNull().defaultNow(),
+});

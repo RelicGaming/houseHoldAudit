@@ -154,7 +154,7 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 
 **Accounts** (everyday, offset, home loan, savings, credit card, or someone's own outside account) and **categories** are managed by admins on the Admin page. They are archived, never deleted, and an account's type cannot be changed. The usual household categories come with the app; because they arrive with the database schema, they have no audit entry of their own.
 
-The **Money** page is the ledger of expenses, refunds and income. Each cost is split between the household (equal thirds, or the shares set on the Admin page, or your own for one entry). The amount, date, account and payer of an entry can never be changed or deleted: **Reverse** adds the opposite entry, and **Correct** reverses it and adds the right one. Only the payee, description and category can be edited. The database enforces this, not just the app.
+The **Money** page is the ledger of expenses, refunds and income. Each cost is split between the household (equal thirds, or the shares set on the Admin page, or your own for one entry). The amount, date, account and payer of an entry can never be changed or deleted: **Reverse** adds the opposite entry, and **Correct** reverses it and adds the right one (shared the way the old one was, unless you choose otherwise). Only the payee, description and category can be edited. The database enforces this, not just the app.
 
 **Mortgage & offset** records what happens on the loan and offset accounts: repayments (out of the offset they are two linked rows, one on each account), interest, fees, redraws and deposits, with the same Reverse and Correct. An expense paid from the offset also writes the matching withdrawal there, and reversing or correcting the expense does the same to the withdrawal, so the offset balance comes from one place.
 
@@ -165,6 +165,8 @@ The **Money** page is the ledger of expenses, refunds and income. Each cost is s
 Admins set up the **home loan** (and every rate it has had) on the Admin page. The mortgage tab shows the loan, the offset and the **net** balance interest is charged on, with an *estimate* of this month's interest and what the offset saves. Type in balances from real **statements** to see how far the ledger is from the bank, and close a gap with an adjustment that stays visible in the ledger. A balance is the account's opening balance plus everything dated from the opening date on.
 
 **Contributions** shows, for any period, what each member paid for the household from their own money, what they put in (offset deposits, repayments from their own pocket, and income recorded as theirs), and their share of costs. What the joint money has over or under is shared the way the household splits things, and the payments that would settle the difference are suggested. It is a suggestion only: nothing is recorded by looking.
+
+**Notes** (comments and questions, with replies) can be left on an entry or a bill. A question stays open until someone resolves it. Notes are never deleted: taking one back hides it, and every wording it had stays in the audit log. Notes on an entry stay visible after it is corrected.
 
 ## The audit log
 

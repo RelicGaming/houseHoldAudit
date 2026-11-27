@@ -126,7 +126,7 @@ export function App() {
         <div className="space-y-4">
           <MoneyTabs path={path} navigate={navigate} />
           {screen === 'money' ? (
-            <Money api={signedInApi} timezone={timezone} />
+            <Money api={signedInApi} timezone={timezone} me={user} />
           ) : screen === 'contributions' ? (
             <ContributionsPage api={signedInApi} />
           ) : (
@@ -134,7 +134,7 @@ export function App() {
           )}
         </div>
       ) : screen === 'bills' ? (
-        <Bills api={signedInApi} timezone={timezone} />
+        <Bills api={signedInApi} timezone={timezone} me={user} />
       ) : screen === 'admin' ? (
         <Admin api={signedInApi} myId={user.id} />
       ) : screen === 'settings' ? (

@@ -1,7 +1,7 @@
 /** The screens under "Money". */
 const TABS = [
   { path: '/money', label: 'Expenses' },
-  { path: '/mortgage', label: 'Mortgage & offset' },
+  { path: '/mortgage', label: 'Mortgage' },
   { path: '/contributions', label: 'Contributions' },
 ];
 

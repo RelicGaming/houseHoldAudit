@@ -390,6 +390,15 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         alex.post(`/api/v1/statements/${JSON.parse(statement.body).statement.id}/adjust`),
       );
 
+      const question = await does('POST /api/v1/notes', () =>
+        alex.post('/api/v1/notes', { on: `entry:${entryId}`, kind: 'question', body: 'Why?' }),
+      );
+      const noteUrl = `/api/v1/notes/${JSON.parse(question.body).note.id}`;
+      await does('PATCH /api/v1/notes/:id', () => alex.patch(noteUrl, { body: 'Why so much?' }));
+      await does('POST /api/v1/notes/:id/resolve', () => alex.post(`${noteUrl}/resolve`, {}));
+      await does('POST /api/v1/notes/:id/reopen', () => alex.post(`${noteUrl}/reopen`, {}));
+      await does('POST /api/v1/notes/:id/retract', () => alex.post(`${noteUrl}/retract`, {}));
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

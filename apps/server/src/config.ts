@@ -25,7 +25,7 @@ const appConfigSchema = dbConfigSchema.extend({
   HOST: z.string().default('0.0.0.0'),
   PORT: z.coerce.number().int().positive().default(8080),
   APP_BASE_URL: z.url().default('http://localhost:8080'),
-  APP_NAME: z.string().default('House Hold Audit'),
+  APP_NAME: z.string().default('Rooftree'),
   TZ: z.string().default(DEFAULT_TIMEZONE),
   APP_LOCALE: z.string().default(DEFAULT_LOCALE),
   APP_CURRENCY: z.literal('AUD').default(DEFAULT_CURRENCY),

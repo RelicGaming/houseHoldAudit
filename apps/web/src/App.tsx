@@ -17,7 +17,7 @@ import { Projects } from './pages/Projects.js';
 import { Setup } from './pages/Setup.js';
 import { SignIn } from './pages/SignIn.js';
 import { TwoFactor } from './pages/TwoFactor.js';
-import { titleFor } from './nav.js';
+import { APP_NAME, titleFor } from './nav.js';
 import { screenFor, type User } from './screens.js';
 import { Shell } from './Shell.js';
 import { useChainStatus, useServerStatus } from './status.js';
@@ -93,7 +93,7 @@ export function App() {
 
   const screen = screenFor({ path, setupRequired, user, mustEnrol });
   useEffect(() => {
-    document.title = titleFor(screen, meta?.name ?? 'House Hold Audit');
+    document.title = titleFor(screen, meta?.name ?? APP_NAME);
   }, [screen, meta?.name]);
   const chain = useChainStatus(Boolean(user) && !mustEnrol, `${path}:${verified}`);
   const timezone = meta?.timezone ?? 'Australia/Brisbane';
@@ -101,7 +101,7 @@ export function App() {
 
   if (screen === 'loading') {
     return (
-      <CentredPage title="House Hold Audit">
+      <CentredPage title={APP_NAME}>
         <p className="text-sm text-muted">Loading…</p>
         <ErrorText>{startError}</ErrorText>
       </CentredPage>
@@ -109,7 +109,7 @@ export function App() {
   }
   if (screen === 'setup') return <Setup onDone={signedIn} />;
   if (screen === 'sign-in' || !user)
-    return <SignIn name={meta?.name ?? 'House Hold Audit'} onSignedIn={signedIn} />;
+    return <SignIn name={meta?.name ?? APP_NAME} onSignedIn={signedIn} />;
   if (screen === 'enrol') {
     return (
       <CentredPage title="Set up two-factor sign-in">

@@ -1,4 +1,4 @@
-# House Hold Audit – working rules
+# Rooftree (House Hold Audit) – working rules
 
 Design notes, ADRs and the roadmap live in Obsidian: `Claude Projects/House Hold Audit/` (hub, Roadmap, Data Model, Audit Log Spec, ADRs).
 

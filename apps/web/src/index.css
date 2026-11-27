@@ -1,10 +1,29 @@
 @import 'tailwindcss';
 
+/*
+ * Rooftree: forest green on cream. The greys are re-pointed to warm neutrals, so every
+ * `slate` class in the app follows (100 and 50 are paper, 900 and 950 are the dark theme).
+ */
 @theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
+  --color-brand-50: #e7efe4;
+  --color-brand-600: #3f7a5c;
+  --color-brand-700: #2f5d46;
+  --color-brand-800: #244a37;
+
+  --color-white: #fffdf8;
+  --color-slate-50: #f6f1e7;
+  --color-slate-100: #efe9da;
+  --color-slate-200: #e3dccb;
+  --color-slate-300: #cfc7b3;
+  --color-slate-400: #b3ae9d;
+  --color-slate-500: #7d7969;
+  --color-slate-600: #5b584b;
+  --color-slate-700: #454b40;
+  --color-slate-800: #2f372f;
+  --color-slate-900: #202722;
+  --color-slate-950: #171c18;
+
+  --font-display: Georgia, 'Iowan Old Style', 'Noto Serif', serif;
 }
 
 /*
@@ -30,6 +49,11 @@
   @media (prefers-color-scheme: dark) {
     color: var(--color-emerald-400);
   }
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
 html {

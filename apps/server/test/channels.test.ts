@@ -237,7 +237,7 @@ describe.skipIf(!hasTestDb)('pushing notifications', () => {
       const a = await admin();
       const ok = await a.post(`/api/v1/notification-channels/${id}/test`);
       expect(ok.json()).toEqual({ ok: true, error: null });
-      expect(received[0]!.body.title).toBe('Test from House Hold Audit');
+      expect(received[0]!.body.title).toBe('Test from Rooftree');
       answer = 500;
       const bad = await a.post(`/api/v1/notification-channels/${id}/test`);
       expect(bad.json()).toEqual({ ok: false, error: 'HTTP 500' });

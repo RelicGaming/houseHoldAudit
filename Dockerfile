@@ -40,6 +40,10 @@ COPY --from=build /src/apps/server/dist ./dist
 COPY --from=build /src/apps/server/migrations ./migrations
 COPY --from=build /src/apps/web/dist ./public
 COPY --from=build /src/apps/server/package.json ./package.json
+COPY --from=build /src/tools/audit-verifier.html /src/tools/verify-audit.mjs ./tools/
+# `docker compose exec app verify-audit --db`
+RUN printf '#!/bin/sh\nexec node /app/dist/verify-audit.js "$@"\n' > /usr/local/bin/verify-audit \
+ && chmod +x /usr/local/bin/verify-audit
 USER node
 EXPOSE 8080
 VOLUME ["/data/uploads"]

@@ -6,7 +6,7 @@ import fastifyStatic from '@fastify/static';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { sql } from 'drizzle-orm';
-import Fastify from 'fastify';
+import Fastify, { type RouteOptions } from 'fastify';
 import {
   jsonSchemaTransform,
   serializerCompiler,
@@ -14,6 +14,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { createChainMonitor, type ChainMonitor } from './audit/chain-monitor.js';
 import { auditRoutes } from './audit/routes.js';
 import { authRoutes } from './auth/auth-routes.js';
 import { createAuthHelpers } from './auth/route-helpers.js';
@@ -33,6 +34,10 @@ export interface AppDeps {
   db: Db;
   /** Set while no admin exists; see auth/setup.ts. */
   setupToken?: string | null;
+  /** The audit chain self-check, shared with the nightly timer. */
+  monitor?: ChainMonitor;
+  /** Told about every route; lets a test insist that each one that writes is audited. */
+  onRoute?: (route: RouteOptions) => void;
 }
 
 function findWebDist(config: AppConfig): string | null {
@@ -87,6 +92,9 @@ export async function buildApp(deps: AppDeps) {
   }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);
+  if (deps.onRoute) app.addHook('onRoute', deps.onRoute);
+  const monitor =
+    deps.monitor ?? createChainMonitor(db, (message, err) => app.log.error({ err }, message));
   app.setSerializerCompiler(serializerCompiler);
 
   // Added before any route, so that every route is covered.
@@ -120,8 +128,8 @@ export async function buildApp(deps: AppDeps) {
     await app.register(swaggerUi, { routePrefix: '/api/docs' });
   }
 
-  // Liveness + a cheap chain sanity check: does the head point at the last row?
-  // (Full re-hashing verification arrives in Slice 1.)
+  // Liveness, a cheap chain check (does the head point at the last row?) and the result of the
+  // last full check.
   app.get(
     '/healthz',
     { schema: { response: { 200: healthSchema, 503: healthSchema } } },
@@ -148,9 +156,10 @@ export async function buildApp(deps: AppDeps) {
             head: null,
           });
         const consistent =
-          r.last_seq === null
+          monitor.status().ok !== false &&
+          (r.last_seq === null
             ? r.head_seq === '0'
-            : r.last_seq === r.head_seq && r.last_hash === r.head_hash;
+            : r.last_seq === r.head_seq && r.last_hash === r.head_hash);
         const body = {
           status: consistent ? ('ok' as const) : ('degraded' as const),
           version: APP_VERSION,
@@ -191,7 +200,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(totpRoutes, { db, config, helpers });
   await app.register(userRoutes, { db });
   await app.register(householdRoutes, { db, config });
-  await app.register(auditRoutes, { db });
+  await app.register(auditRoutes, { db, monitor });
 
   const webDist = findWebDist(config);
   if (webDist) {

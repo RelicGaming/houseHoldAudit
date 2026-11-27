@@ -1,4 +1,5 @@
 import { buildApp } from './app.js';
+import { createChainMonitor, msUntilLocalTime, scheduleDaily } from './audit/chain-monitor.js';
 import { announceSetup } from './auth/setup.js';
 import { loadConfig } from './config.js';
 import { createDb, createSql } from './db/client.js';
@@ -9,10 +10,13 @@ async function main() {
   const db = createDb(sql);
   // console.log, not the app logger: the link must show whatever LOG_LEVEL is.
   const setupToken = await announceSetup(db, config.APP_BASE_URL, console.log);
-  const app = await buildApp({ config, db, setupToken });
+  const monitor = createChainMonitor(db);
+  const app = await buildApp({ config, db, setupToken, monitor });
 
+  let stopNightlyCheck = () => {};
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
+    stopNightlyCheck();
     await app.close();
     await sql.end({ timeout: 5 });
     process.exit(0);
@@ -21,6 +25,13 @@ async function main() {
   process.once('SIGINT', () => void shutdown('SIGINT'));
 
   await app.listen({ host: config.HOST, port: config.PORT });
+
+  // The whole audit chain is verified now and every night.
+  void monitor.check();
+  stopNightlyCheck = scheduleDaily(
+    () => monitor.check(),
+    () => msUntilLocalTime(new Date(), config.TZ, 3, 30),
+  );
 }
 
 main().catch((err: unknown) => {

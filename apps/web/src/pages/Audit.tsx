@@ -78,7 +78,8 @@ function Row(props: { entry: Entry; timezone: string; onHistory: (e: Entry) => v
   );
 }
 
-export function Audit({ api, timezone }: { api: Api; timezone: string }) {
+export function Audit(props: { api: Api; timezone: string; onVerified: () => void }) {
+  const { api, timezone, onVerified } = props;
   const [filters, setFilters] = useState<AuditFilters>({});
   const [record, setRecord] = useState<Entry | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -120,6 +121,7 @@ export function Audit({ api, timezone }: { api: Api; timezone: string }) {
       .then((r) => {
         setResult(r);
         load();
+        onVerified();
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setChecking(false));
@@ -143,6 +145,9 @@ export function Audit({ api, timezone }: { api: Api; timezone: string }) {
           </a>
           <a className={linkStyle} href={`/api/v1/audit/export.csv${auditQuery(filters)}`} download>
             Download CSV
+          </a>
+          <a className={linkStyle} href="/api/v1/audit/verifier.html" download>
+            Offline verifier
           </a>
         </div>
         <p className="mt-2 text-xs text-slate-500">

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src __SCRIPT_HASH__; style-src __STYLE_HASH__"
+    />
+    <title>Audit log verifier</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        max-width: 44rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      #drop {
+        border: 2px dashed gray;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+      }
+      #drop.over {
+        border-color: teal;
+      }
+      #result {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        border-left: 0.4rem solid transparent;
+        padding-left: 0.75rem;
+      }
+      #result.good {
+        border-color: green;
+      }
+      #result.bad {
+        border-color: crimson;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Audit log verifier</h1>
+    <p>
+      Check a download from House Hold Audit. This page works offline and sends nothing anywhere.
+    </p>
+    <div id="drop">
+      <p>Drop a JSON or CSV download here, or two (an older and a newer one) to compare them.</p>
+      <input id="files" type="file" accept=".json,.csv" multiple />
+    </div>
+    <p id="result" role="status"></p>
+    <script>__SCRIPT__</script>
+  </body>
+</html>

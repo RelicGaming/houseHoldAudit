@@ -24,6 +24,8 @@ export function Shell(props: {
   path: string;
   navigate: (to: string) => void;
   onSignOut: () => void;
+  /** Shown to everyone on every screen. */
+  warning: string | null;
   children: ReactNode;
 }) {
   const { meta, health, user, path, navigate } = props;
@@ -79,6 +81,12 @@ export function Shell(props: {
           </Button>
         </div>
       </header>
+
+      {props.warning && (
+        <div role="alert" className="bg-red-700 px-4 py-2 text-center text-sm text-white">
+          {props.warning}
+        </div>
+      )}
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{props.children}</main>
 

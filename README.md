@@ -2,7 +2,7 @@
 
 A self-hosted web app for a house owned by three people. It tracks bills and expenses, the mortgage and offset account, and household projects with proposals, votes and threaded notes. Every action is written to a **hash-chained, append-only audit log** that any member can download and check offline.
 
-> **Status: Slice 1 in progress.** You can set up a household and sign in. Money, projects and the audit screens arrive in later slices (see [Roadmap](#roadmap)).
+> **Status: Slice 1 complete.** Sign-in, people, two-factor and the audit log with its verifiers work. Bills, money and projects arrive in later slices (see [Roadmap](#roadmap)).
 
 ## What's in the box
 
@@ -86,7 +86,7 @@ docker compose exec -T db pg_restore --clean --if-exists --no-owner -U postgres 
 docker compose start app
 ```
 
-After a restore, compare the chain head with the newest audit export anyone in the household holds (verification tools arrive in Slice 1). A restore that rolled history back shows up there.
+After a restore, download the audit log and check it against the newest download anyone in the household holds (`--previous`, or drop both on the offline verifier). A restore that rolled history back shows up there.
 
 ## Upgrading
 
@@ -132,6 +132,8 @@ CI enforces coverage floors that only ever go up. Check them locally with:
 npm run test:db -- --coverage
 ```
 
+The two files in `tools/` are built from the shared verification code. After changing it, run `npm run build:verifiers` and commit the result; a test fails if they are stale.
+
 Run the app locally: start a database (for example `docker compose up -d db migrate`), put `DB_HOST=localhost`, `DB_USER` and `DB_PASSWORD` in `.env`, publish the db port, then run `npm run dev:server` and `npm run dev:web`. Vite serves on port 5173 and passes `/api` through to port 8080.
 
 ## Configuration
@@ -153,12 +155,30 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 - *Audit* lists every change, newest first, with filters and each record's history.
 - *Verify now* re-hashes the whole chain on the server.
 - *Download JSON* or *CSV*. Each download is itself recorded and is part of the file. Keep one now and then: a copy you hold is what shows if history is later rewritten.
+- The whole chain is also checked when the app starts and every night at 03:30. A failure shows a red banner to everyone, turns the health check to `degraded` and is written to the log.
+
+### Checking a download without trusting the server
+
+- **In a browser, offline:** download *Offline verifier* from the Audit page (or take `tools/audit-verifier.html` from this repository), open the file and drop a download on it. Drop an older and a newer one together to confirm nothing before the older one changed. The page cannot send anything anywhere.
+- **On the command line,** with only Node:
+
+  ```bash
+  node tools/verify-audit.mjs audit.json --previous older-audit.json
+  ```
+
+- **The database itself,** inside the container:
+
+  ```bash
+  docker compose exec app verify-audit --db
+  ```
+
+Exit codes: 0 passed, 1 failed, 2 could not check. A filtered download checks each entry but cannot show that none are missing.
 
 ## Roadmap
 
 1. ~~Architecture and data model~~
 2. Skeleton and Docker
-3. **Slice 1** ← you are here: sign-in, users, 2FA, audit log screens, JSON/CSV export and offline verification
-4. Slice 2: bills, expenses, mortgage and offset ledgers, receipts, who-owes-whom
+3. Slice 1: sign-in, users, 2FA, audit log screens, JSON/CSV export and offline verification
+4. **Slice 2** ← next: bills, expenses, mortgage and offset ledgers, receipts, who-owes-whom
 5. Slice 3: projects, voting rounds, threaded notes
 6. Slice 4: dashboard, phone polish, notifications (in-app, ntfy, Home Assistant)

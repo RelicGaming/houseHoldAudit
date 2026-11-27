@@ -16,6 +16,7 @@ import { Button, Card, ErrorText, Field, Select, selectStyle } from '../ui.js';
 import { useAction, useLoad, type Api } from '../use-load.js';
 import { field } from '../use-submit.js';
 import { EntryForm, type Choices } from './EntryForm.js';
+import { notesLabel } from '../notes-logic.js';
 import { Notes } from './Notes.js';
 import { RecordHistory } from './RecordHistory.js';
 
@@ -182,7 +183,7 @@ function Row(props: {
           </select>
         )}
         <Button kind="quiet" onClick={() => toggle('notes')}>
-          Notes
+          {notesLabel(entry.notes)}
         </Button>
         <Button kind="quiet" onClick={() => toggle('history')}>
           History
@@ -207,6 +208,7 @@ function Row(props: {
         <Notes
           context={{ api, me: props.me, members: choices.members, timezone: props.timezone }}
           on={`entry:${entry.id}`}
+          onChange={reload}
         />
       )}
       {open === 'history' && (

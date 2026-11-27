@@ -64,3 +64,10 @@ export function pinnedSummary(open: { kind: Note['kind'] }[]): string | null {
   });
   return parts.length ? `${parts.join(' · ')} open` : null;
 }
+
+/** The Notes button, saying what is behind it. */
+export function notesLabel(counts: { total: number; open: number } | undefined): string {
+  if (!counts?.total) return 'Notes';
+  const open = counts.open ? `, ${counts.open} open` : '';
+  return `Notes (${counts.total}${open})`;
+}

@@ -15,6 +15,7 @@ import { entrySchema, readEntry } from '../entries/read.js';
 import { checkMoneyCategory, createEntry } from '../entries/service.js';
 import { Refused, refusals, refuse } from '../http/errors.js';
 import { centsField, dateField, idParams, nameField } from '../http/fields.js';
+import { billNoteCounts, noteCounts, NONE } from '../notes/counts.js';
 import { addDueDates } from './schedule.js';
 import { lockInstance, paidCents, statusFor } from './service.js';
 
@@ -38,6 +39,8 @@ const billSchema = z.object({
   anchorDate: z.string(),
   active: z.boolean(),
 });
+
+const listedBill = billSchema.extend({ notes: noteCounts });
 
 const toBill = (row: BillRow): z.infer<typeof billSchema> => ({
   ...row,
@@ -190,10 +193,14 @@ export const billRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
 
   app.get(
     '/api/v1/bills',
-    { schema: { response: { 200: z.object({ bills: z.array(billSchema) }) } } },
+    { schema: { response: { 200: z.object({ bills: z.array(listedBill) }) } } },
     async () => {
       const rows = await db.select().from(bills).orderBy(asc(bills.name), asc(bills.id));
-      return { bills: rows.map(toBill) };
+      const noted = await billNoteCounts(
+        db,
+        rows.map((r) => r.id),
+      );
+      return { bills: rows.map((row) => ({ ...toBill(row), notes: noted.get(row.id) ?? NONE })) };
     },
   );
 
@@ -448,6 +455,8 @@ export const billRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
           accountId: z.uuid(),
           amountCents: centsField.positive(),
           description: z.string().trim().max(1000).default(''),
+          /** The project this payment was for, so it counts towards its cost. */
+          projectId: z.uuid().nullable().optional(),
           paidByUserId: z.uuid().nullable().optional(),
           splits: z
             .array(z.object({ userId: z.uuid(), shareCents: centsField.nonnegative() }))

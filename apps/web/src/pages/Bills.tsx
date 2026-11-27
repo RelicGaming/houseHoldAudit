@@ -17,6 +17,7 @@ import { useAction, useLoad, type Api } from '../use-load.js';
 import { field, useSubmit } from '../use-submit.js';
 import type { Choices } from './EntryForm.js';
 import { useChoices } from './Money.js';
+import { notesLabel } from '../notes-logic.js';
 import { Notes } from './Notes.js';
 import { RecordHistory } from './RecordHistory.js';
 
@@ -42,6 +43,7 @@ function PayForm(props: {
       amountCents,
       description: field(form, 'description'),
       ...(paidBy && { paidByUserId: paidBy }),
+      projectId: field(form, 'projectId') || null,
     });
     props.onDone();
   });
@@ -71,6 +73,18 @@ function PayForm(props: {
         ))}
       </Select>
       <Field label="Description" name="description" maxLength={1000} />
+      {props.choices.projects.length > 0 && (
+        <Select label="For a project" name="projectId" defaultValue="">
+          <option value="">No</option>
+          {props.choices.projects
+            .filter((p) => p.status !== 'archived')
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+        </Select>
+      )}
       <div className="space-y-2 sm:col-span-2">
         <ErrorText>{error}</ErrorText>
         <Button type="submit" disabled={busy}>
@@ -146,7 +160,7 @@ function Due(props: {
           </Button>
         )}
         <Button kind="quiet" onClick={() => toggle('notes')}>
-          Bill notes
+          Bill {notesLabel(props.bill?.notes).toLowerCase()}
         </Button>
         <Button kind="quiet" onClick={() => toggle('history')}>
           History
@@ -174,6 +188,7 @@ function Due(props: {
             timezone: props.timezone,
           }}
           on={`bill:${instance.billId}`}
+          onChange={reload}
         />
       )}
       {open === 'history' && (

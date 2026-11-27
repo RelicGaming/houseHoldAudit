@@ -17,6 +17,7 @@ export interface Entry {
   reversedByEntryId: string | null;
   replacedByEntryId: string | null;
   splits: { userId: string; shareCents: number }[];
+  notes: { total: number; open: number };
   attachments: { id: string; linkId: string; name: string; sizeBytes: number }[];
 }
 

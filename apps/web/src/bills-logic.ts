@@ -24,6 +24,7 @@ export interface Bill {
   expectedAmountCents: number;
   splitMode: string;
   active: boolean;
+  notes: { total: number; open: number };
 }
 
 export interface BillInstance {

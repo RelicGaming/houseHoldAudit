@@ -16,6 +16,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { filesOf } from '../attachments/service.js';
 import type { Db } from '../db/client.js';
+import { entryNoteCounts, noteCounts, NONE } from '../notes/counts.js';
 import { entrySplits, financialEntries } from '../db/schema.js';
 import { dateField } from '../http/fields.js';
 
@@ -45,6 +46,7 @@ export const entrySchema = z.object({
   reversedByEntryId: z.string().nullable(),
   replacedByEntryId: z.string().nullable(),
   splits: z.array(z.object({ userId: z.string(), shareCents: z.number() })),
+  notes: noteCounts,
   attachments: z.array(
     z.object({
       id: z.string(),
@@ -129,7 +131,12 @@ async function select(db: Db, where: ReturnType<typeof and>, limit: number): Pro
     db,
     rows.map((r) => r.id),
   );
+  const noted = await entryNoteCounts(
+    db,
+    rows.map((r) => r.id),
+  );
   return rows.map((row) => ({
+    notes: noted.get(row.id) ?? NONE,
     ...row,
     kind: row.kind as EntryView['kind'],
     splits: splits

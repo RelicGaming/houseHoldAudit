@@ -2,7 +2,7 @@
 
 A self-hosted web app for a house owned by three people. It tracks bills and expenses, the mortgage and offset account, and household projects with proposals, votes and threaded notes. Every action is written to a **hash-chained, append-only audit log** that any member can download and check offline.
 
-> **Status: Step 3 – skeleton.** The Docker stack, database, migrations, audit-chain foundation and an empty web shell work. Sign-in, money, projects and the audit screens arrive in the next slices (see [Roadmap](#roadmap)).
+> **Status: Slice 1 in progress.** You can set up a household and sign in. Money, projects and the audit screens arrive in later slices (see [Roadmap](#roadmap)).
 
 ## What's in the box
 
@@ -41,13 +41,13 @@ curl -s http://localhost:8080/healthz
 
 ### Demo data (development only)
 
-There's no sign-in yet, so to see the audit chain in action you can load a demo household with three members (`alex` is admin, `sam` and `jordan` are members). Their random passwords are printed once:
+To try it with made-up data instead, load a demo household with three members (`alex` is admin, `sam` and `jordan` are members) before running first-run setup. Their random passwords are printed once:
 
 ```bash
 docker compose run --rm -e NODE_ENV=development app node dist/seed.js
 ```
 
-Real households use the first-run setup instead: while there is no admin, the app prints a one-time link to its log at startup (`docker compose logs app`). The setup form that link opens is not built yet; until it is, send the token to `POST /api/v1/setup` with `token`, `householdName`, `username`, `displayName` and `password` (12 characters or more). Restarting the app replaces the link.
+Real households use the first-run setup instead: while there is no admin, the app prints a one-time link to its log at startup (`docker compose logs app`). Open it to name the household and create the admin account. Restarting the app replaces the link.
 
 ## How the pieces fit
 
@@ -138,11 +138,18 @@ Run the app locally: start a database (for example `docker compose up -d db migr
 
 All settings are in [`.env.example`](.env.example), with comments. The defaults are AUD, `DD/MM/YYYY`, `en-AU` and `TZ=Australia/Brisbane`.
 
+## Signing in
+
+- Sessions live in the database; the cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` when you use the app over https (`COOKIE_SECURE`). They end after `SESSION_IDLE_DAYS` unused or `SESSION_MAX_DAYS` in total.
+- Settings → *My devices* signs out a lost phone or all other devices.
+- Five wrong passwords in a row pause that account for a minute, doubling up to 15. One address may try 10 times a minute. Behind a reverse proxy, set `TRUST_PROXY` so each person counts as their own address.
+- Scripts that change anything must send an `Origin` header matching the app's address.
+
 ## Roadmap
 
 1. ~~Architecture and data model~~
-2. **Skeleton and Docker** ← you are here
-3. Slice 1: sign-in, users, 2FA, audit log screens, JSON/CSV export and offline verification
+2. Skeleton and Docker
+3. **Slice 1** ← you are here: sign-in, users, 2FA, audit log screens, JSON/CSV export and offline verification
 4. Slice 2: bills, expenses, mortgage and offset ledgers, receipts, who-owes-whom
 5. Slice 3: projects, voting rounds, threaded notes
 6. Slice 4: dashboard, phone polish, notifications (in-app, ntfy, Home Assistant)

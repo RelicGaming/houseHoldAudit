@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { AUDIT_LOCK_KEY } from '../audit/append.js';
 import type { Db } from '../db/client.js';
 import { createHousehold } from '../household/create.js';
-import { hashPassword, MIN_PASSWORD_LENGTH } from './password.js';
+import { errorBody } from '../http/errors.js';
+import { hashPassword, passwordProblem } from './password.js';
 import { adminExists, isSetupToken } from './setup.js';
 
 const name = z.string().trim().min(1).max(100);
@@ -13,9 +14,11 @@ const setupBody = z.object({
   householdName: name,
   username: z.string().regex(/^[A-Za-z0-9._-]{2,32}$/),
   displayName: name,
-  password: z.string().min(MIN_PASSWORD_LENGTH),
+  password: z.string().superRefine((value, ctx) => {
+    const problem = passwordProblem(value);
+    if (problem) ctx.addIssue({ code: 'custom', message: problem });
+  }),
 });
-const errorBody = z.object({ error: z.string(), message: z.string() });
 
 const setupComplete = {
   error: 'setup_complete',
@@ -28,13 +31,17 @@ export const setupRoutes: FastifyPluginAsyncZod<{ db: Db; setupToken?: string | 
 ) => {
   app.get(
     '/api/v1/setup/status',
-    { schema: { response: { 200: z.object({ required: z.boolean() }) } } },
+    {
+      config: { access: 'public' },
+      schema: { response: { 200: z.object({ required: z.boolean() }) } },
+    },
     async () => ({ required: !(await adminExists(db)) }),
   );
 
   app.post(
     '/api/v1/setup',
     {
+      config: { access: 'public' },
       schema: {
         body: setupBody,
         response: { 201: z.object({ username: z.string() }), 403: errorBody, 409: errorBody },

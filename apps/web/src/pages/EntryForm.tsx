@@ -28,7 +28,7 @@ export function EntryForm(props: {
   // A correction keeps the shares of the entry it replaces unless they are changed.
   const [custom, setCustom] = useState(Boolean(initial?.splits.length));
   const accounts = choices.accounts.filter(
-    (a) => a.id === initial?.accountId || (!a.archived && !['loan', 'offset'].includes(a.type)),
+    (a) => a.id === initial?.accountId || (!a.archived && a.type !== 'loan'),
   );
   const people = choices.members.filter(
     (m) => m.active || initial?.splits.some((s) => s.userId === m.id),

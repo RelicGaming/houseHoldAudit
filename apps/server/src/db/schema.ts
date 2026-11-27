@@ -165,3 +165,20 @@ export const entrySplits = pgTable('entry_splits', {
   userId: uuid('user_id').notNull(),
   shareCents: cents('share_cents').notNull(),
 });
+
+export const mortgageOffsetEntries = pgTable('mortgage_offset_entries', {
+  id: id(),
+  entryDate: day('entry_date').notNull(),
+  accountId: uuid('account_id').notNull(),
+  amountCents: cents('amount_cents').notNull(),
+  kind: text('kind').notNull(),
+  transferGroupId: uuid('transfer_group_id'),
+  principalCents: cents('principal_cents'),
+  interestCents: cents('interest_cents'),
+  paidByUserId: uuid('paid_by_user_id'),
+  financialEntryId: uuid('financial_entry_id'),
+  reversesEntryId: uuid('reverses_entry_id'),
+  replacesEntryId: uuid('replaces_entry_id'),
+  description: text('description').notNull().default(''),
+  ...stamps,
+});

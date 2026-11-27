@@ -156,6 +156,8 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 
 The **Money** page is the ledger of expenses, refunds and income. Each cost is split between the household (equal thirds, or the shares set on the Admin page, or your own for one entry). The amount, date, account and payer of an entry can never be changed or deleted: **Reverse** adds the opposite entry, and **Correct** reverses it and adds the right one. Only the payee, description and category can be edited. The database enforces this, not just the app.
 
+**Mortgage & offset** records what happens on the loan and offset accounts: repayments (out of the offset they are two linked rows, one on each account), interest, fees, redraws and deposits, with the same Reverse and Correct. An expense paid from the offset also writes the matching withdrawal there, and reversing or correcting the expense does the same to the withdrawal, so the offset balance comes from one place.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

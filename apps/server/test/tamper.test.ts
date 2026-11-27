@@ -283,6 +283,42 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         alex.post(`/api/v1/entries/${JSON.parse(corrected.body).entry.id}/reverse`, {}),
       );
 
+      const addAccount = async (name: string, type: string) =>
+        (await alex.post('/api/v1/accounts', { name, type, openingDate: '2026-01-01' })).json()
+          .account.id as string;
+      const offsetId = await addAccount('Offset', 'offset');
+      const loanId = await addAccount('Loan', 'loan');
+      const deposit = await does('POST /api/v1/mortgage-offset-entries', () =>
+        alex.post('/api/v1/mortgage-offset-entries', {
+          entryDate: '2026-11-10',
+          accountId: offsetId,
+          kind: 'offset_deposit',
+          amountCents: 500_000,
+        }),
+      );
+      const movementUrl = (res: { body: string }) =>
+        `/api/v1/mortgage-offset-entries/${JSON.parse(res.body).entries[0].id}`;
+      await does('PATCH /api/v1/mortgage-offset-entries/:id', () =>
+        alex.patch(movementUrl(deposit), { description: 'Savings' }),
+      );
+      const fixed = await does('POST /api/v1/mortgage-offset-entries/:id/correct', () =>
+        alex.post(`${movementUrl(deposit)}/correct`, {
+          entryDate: '2026-11-11',
+          amountCents: 400_000,
+        }),
+      );
+      await does('POST /api/v1/mortgage-offset-entries/:id/reverse', () =>
+        alex.post(`${movementUrl(fixed)}/reverse`, {}),
+      );
+      await does('POST /api/v1/mortgage/repayments', () =>
+        alex.post('/api/v1/mortgage/repayments', {
+          entryDate: '2026-11-12',
+          loanAccountId: loanId,
+          fromAccountId: offsetId,
+          amountCents: 100_000,
+        }),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

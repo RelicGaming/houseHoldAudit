@@ -5,6 +5,8 @@ import { Admin } from './pages/Admin.js';
 import { Audit } from './pages/Audit.js';
 import { Home } from './pages/Home.js';
 import { Money } from './pages/Money.js';
+import { MoneyTabs } from './pages/MoneyTabs.js';
+import { Mortgage } from './pages/Mortgage.js';
 import { Settings } from './pages/Settings.js';
 import { Setup } from './pages/Setup.js';
 import { SignIn } from './pages/SignIn.js';
@@ -118,8 +120,15 @@ export function App() {
     >
       {screen === 'audit' ? (
         <Audit api={signedInApi} timezone={timezone} onVerified={() => setVerified((n) => n + 1)} />
-      ) : screen === 'money' ? (
-        <Money api={signedInApi} timezone={timezone} />
+      ) : screen === 'money' || screen === 'mortgage' ? (
+        <div className="space-y-4">
+          <MoneyTabs path={path} navigate={navigate} />
+          {screen === 'money' ? (
+            <Money api={signedInApi} timezone={timezone} />
+          ) : (
+            <Mortgage api={signedInApi} timezone={timezone} />
+          )}
+        </div>
       ) : screen === 'admin' ? (
         <Admin api={signedInApi} myId={user.id} />
       ) : screen === 'settings' ? (

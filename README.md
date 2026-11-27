@@ -70,9 +70,9 @@ Take one right now:
 docker compose --profile backup run --rm backup now
 ```
 
-Dumps go to the `hha_backups` volume. Copy them, and the `hha_uploads` volume, off the machine regularly.
+Dumps go to the `hha_backups` volume, and receipt files are copied to `uploads/` in the same volume (each once; they never change). Copy that volume off the machine regularly: a backup on the same disk does not survive the disk.
 
-Restore (stop the app, restore, start it again):
+Restore (stop the app, restore the database and the receipts, start it again):
 
 ```bash
 docker compose stop app
@@ -80,6 +80,10 @@ docker compose stop app
 
 ```bash
 docker compose exec -T db pg_restore --clean --if-exists --no-owner -U postgres -d household < household_YYYY-MM-DD_HHMM.dump
+```
+
+```bash
+docker run --rm -v householdaudit_hha_backups:/backups:ro -v householdaudit_hha_uploads:/uploads postgres:18-alpine sh -c 'cp -a /backups/uploads/. /uploads/ && chown -R 1000:1000 /uploads'
 ```
 
 ```bash

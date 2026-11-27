@@ -94,10 +94,14 @@ services:
       TZ: ${TZ:-Australia/Brisbane}
     volumes:
       - hha_backups:/backups
+      # Receipts, to copy. nocopy: only the app may initialise this volume (it owns the files).
+      - hha_uploads:/uploads:ro,nocopy
       - ./docker/backup:/scripts:ro
     depends_on:
       db:
         condition: service_healthy
+      app:
+        condition: service_started
     networks: [internal]
 
 networks:

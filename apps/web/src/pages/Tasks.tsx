@@ -1,13 +1,21 @@
 /** A project's checklist. */
+import { useState } from 'react';
 import { formatCents, formatDateAU } from '@hha/shared';
 import { moved, progressText, taskRequest, type Task } from '../tasks-logic.js';
 import { Button, Card, ErrorText, Field, Select } from '../ui.js';
 import { useAction, useLoad } from '../use-load.js';
 import { field, useSubmit } from '../use-submit.js';
+import { Notes } from './Notes.js';
 import type { ProjectContext } from './Projects.js';
 
-export function Tasks(props: { context: ProjectContext; projectId: string; locked: boolean }) {
+export function Tasks(props: {
+  context: ProjectContext;
+  projectId: string;
+  locked: boolean;
+  onNotesChange: () => void;
+}) {
   const { api, members } = props.context;
+  const [talking, setTalking] = useState<string | null>(null);
   const url = `/api/v1/projects/${props.projectId}/tasks`;
   const { data, error, reload } = useLoad<{ tasks: Task[] }>(api, url);
   const action = useAction(reload);
@@ -62,6 +70,13 @@ export function Tasks(props: { context: ProjectContext; projectId: string; locke
                 </span>
               </span>
             </label>
+            <button
+              type="button"
+              className="text-xs underline"
+              onClick={() => setTalking(talking === task.id ? null : task.id)}
+            >
+              Notes
+            </button>
             {!props.locked && (
               <span className="flex gap-1">
                 <Button
@@ -100,6 +115,15 @@ export function Tasks(props: { context: ProjectContext; projectId: string; locke
                   Remove
                 </Button>
               </span>
+            )}
+            {talking === task.id && (
+              <div className="w-full">
+                <Notes
+                  context={props.context}
+                  on={`task:${task.id}`}
+                  onChange={props.onNotesChange}
+                />
+              </div>
             )}
           </li>
         ))}

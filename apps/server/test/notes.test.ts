@@ -151,7 +151,8 @@ describe.skipIf(!hasTestDb)('notes on entries and bills', () => {
   it('refuses a note on something that is not there', async () => {
     const body = { kind: 'comment', body: 'x' };
     expect((await add({ on: `entry:${billId}`, ...body })).statusCode).toBe(404);
-    expect((await add({ on: `project:${billId}`, ...body })).statusCode).toBe(400);
+    expect((await add({ on: `project:${billId}`, ...body })).statusCode).toBe(404);
+    expect((await add({ on: `vote:${billId}`, ...body })).statusCode).toBe(400);
   });
 
   it('lets only its author edit it, keeping the old words in the log', async () => {

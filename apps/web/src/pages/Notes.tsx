@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { formatDateTimeAU } from '@hha/shared';
 import type { Member } from '../money-logic.js';
 import {
+  kindsFor,
   noteActions,
   noteStatus,
   threadNotes,
@@ -48,8 +49,11 @@ function NoteForm(props: {
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
       {!props.parentNoteId && (
         <Select label="Kind" name="kind">
-          <option value="comment">Comment</option>
-          <option value="question">Question</option>
+          {Object.entries(kindsFor(props.on)).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </Select>
       )}
       <Field label={props.parentNoteId ? 'Reply' : 'Note'} name="body" required maxLength={5000} />
@@ -98,8 +102,15 @@ function OneNote(props: { context: NoteContext; note: Note; reload: () => void }
 }
 
 /** `on` is "entry:<id>" or "bill:<id>". */
-export function Notes({ context, on }: { context: NoteContext; on: string }) {
-  const { data, error, reload } = useLoad<{ notes: Note[] }>(context.api, `/api/v1/notes?on=${on}`);
+export function Notes(props: { context: NoteContext; on: string; onChange?: () => void }) {
+  const { context, on } = props;
+  const list = useLoad<{ notes: Note[] }>(context.api, `/api/v1/notes?on=${on}`);
+  const { data, error } = list;
+  // The pins above a project follow what happens here.
+  const reload = () => {
+    list.reload();
+    props.onChange?.();
+  };
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   return (
     <div className="space-y-3 rounded-md bg-slate-100 p-3 text-xs dark:bg-slate-800">

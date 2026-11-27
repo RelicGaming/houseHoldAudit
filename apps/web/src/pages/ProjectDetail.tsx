@@ -1,9 +1,11 @@
 /** One project: what it is, where it is up to, and what can happen next. */
 import { useState } from 'react';
 import { formatCents, formatDateAU, manualMoves } from '@hha/shared';
+import { noteStatus, pinnedSummary, type Note } from '../notes-logic.js';
 import { moveLabel, STATUS_LABELS, type Project } from '../projects-logic.js';
 import { Button, Card, ErrorText } from '../ui.js';
 import { useAction, useLoad } from '../use-load.js';
+import { Notes } from './Notes.js';
 import { ProjectForm } from './ProjectForm.js';
 import type { ProjectContext } from './Projects.js';
 import { Tasks } from './Tasks.js';
@@ -15,6 +17,10 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
   const { data, error, reload } = useLoad<{ project: Project }>(api, url);
   const action = useAction(reload);
   const [editing, setEditing] = useState(false);
+  // Counts changes to notes, so the pins are fetched again.
+  const [noted, setNoted] = useState(0);
+  const notesChanged = () => setNoted((n) => n + 1);
+  const pins = useLoad<{ notes: Note[] }>(api, `${url}/open-notes?v=${noted}`);
   const project = data?.project;
   if (!project) return <ErrorText>{error}</ErrorText>;
 
@@ -41,7 +47,20 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
         {project.targetStart && ` · from ${formatDateAU(project.targetStart)}`}
         {project.targetEnd && ` · by ${formatDateAU(project.targetEnd)}`}
       </p>
-      <ErrorText>{error ?? action.error}</ErrorText>
+      <ErrorText>{error ?? action.error ?? pins.error}</ErrorText>
+
+      {pinnedSummary(pins.data?.notes ?? []) && (
+        <Card title={pinnedSummary(pins.data!.notes)!}>
+          <ul className="space-y-1 text-sm">
+            {pins.data!.notes.map((n) => (
+              <li key={n.id}>
+                <span className="font-medium">{noteStatus(n)}</span>
+                {n.taskId && <span className="text-slate-500"> (on a task)</span>}: {n.body}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card title="Scope and cost">
         {editing ? (
@@ -78,7 +97,16 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
 
       <Voting context={context} project={project} onChange={reload} />
 
-      <Tasks context={context} projectId={id} locked={project.status === 'archived'} />
+      <Tasks
+        context={context}
+        projectId={id}
+        locked={project.status === 'archived'}
+        onNotesChange={notesChanged}
+      />
+
+      <Card title="Discussion">
+        <Notes context={context} on={`project:${id}`} onChange={notesChanged} />
+      </Card>
 
       {manualMoves(project.status).length > 0 && (
         <div className="flex flex-wrap gap-2">

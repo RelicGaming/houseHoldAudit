@@ -2,6 +2,7 @@
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { carryFiles } from '../attachments/service.js';
 import { changedFields, type Recorded } from '../audit/changes.js';
 import type { Db } from '../db/client.js';
 import { recordedTransaction } from '../db/ledger-tx.js';
@@ -177,6 +178,7 @@ export const entryRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }
             },
             { original, before },
           );
+          await carryFiles(tx, record, actor, original.id, replacement.id);
           return { undone, replacement };
         });
         return reply.code(201).send({

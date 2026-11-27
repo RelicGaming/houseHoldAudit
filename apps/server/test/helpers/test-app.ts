@@ -1,5 +1,8 @@
 /** The app on a throwaway database, plus a browser-like client that keeps its cookie. */
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { buildApp, type AppDeps } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { createDb, createSql, type Db, type Sql } from '../../src/db/client.js';
@@ -17,6 +20,8 @@ export interface TestApp {
   /** Connected as the database superuser, for setting up situations the app cannot. */
   superuser: Sql;
   testDb: TestDb;
+  /** Where uploaded files go; removed on close. */
+  uploadDir: string;
   /** Demo passwords by username; alex is the admin, sam and jordan are members. */
   passwords: Record<'alex' | 'sam' | 'jordan', string>;
   close: () => Promise<void>;
@@ -34,8 +39,10 @@ export async function startTestApp(
   const passwords = Object.fromEntries(
     seeded!.credentials.map((c) => [c.username, c.password]),
   ) as TestApp['passwords'];
+  const uploadDir = mkdtempSync(join(tmpdir(), 'hha-uploads-'));
   const config = loadConfig({
     NODE_ENV: 'test',
+    UPLOAD_DIR: uploadDir,
     DB_PASSWORD: 'unused',
     APP_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     ...env,
@@ -47,12 +54,14 @@ export async function startTestApp(
     sql,
     superuser,
     testDb,
+    uploadDir,
     passwords,
     close: async () => {
       await app.close();
       await sql.end();
       await superuser.end();
       await testDb.drop();
+      rmSync(uploadDir, { recursive: true, force: true });
     },
   };
 }

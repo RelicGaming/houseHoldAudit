@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isOn, moreLinks, noteProjects, PHONE_TABS, TOP_NAV } from '../src/nav.js';
+import { isOn, moreLinks, noteProjects, PHONE_TABS, titleFor, TOP_NAV } from '../src/nav.js';
 import { screenFor } from '../src/screens.js';
 
 const labels = (items: { label: string }[]) => items.map((i) => i.label);
@@ -51,5 +51,17 @@ describe('adding a note from anywhere', () => {
       { id: '3', title: 'TV', status: 'draft' },
     ];
     expect(noteProjects(projects).map((p) => p.title)).toEqual(['Deck', 'TV']);
+  });
+});
+
+describe('the title of the tab', () => {
+  it.each([
+    ['home', 'Home · Demo household'],
+    ['bills', 'Bills · Demo household'],
+    ['add', 'Quick add · Demo household'],
+    ['sign-in', 'Sign in · Demo household'],
+    ['loading', 'Demo household'],
+  ] as const)('names the %s screen', (screen, title) => {
+    expect(titleFor(screen, 'Demo household')).toBe(title);
   });
 });

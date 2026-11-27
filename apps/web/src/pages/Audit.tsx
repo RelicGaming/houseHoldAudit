@@ -40,7 +40,7 @@ function Row(props: { entry: Entry; timezone: string; onHistory: (e: Entry) => v
       <details>
         <summary className="cursor-pointer">
           <span className="font-medium">{entry.summary}</span>
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-muted">
             #{entry.seq} · {formatDateTimeAU(entry.occurredAt, timezone, true)} ·{' '}
             {entry.actor.username} · {entry.action}
           </span>
@@ -50,7 +50,7 @@ function Row(props: { entry: Entry; timezone: string; onHistory: (e: Entry) => v
             <div className="overflow-x-auto">
               <table className="text-left text-xs">
                 <thead>
-                  <tr className="text-slate-500">
+                  <tr className="text-muted">
                     <th className="pr-4 font-medium">Field</th>
                     <th className="pr-4 font-medium">Before</th>
                     <th className="font-medium">After</th>
@@ -68,7 +68,7 @@ function Row(props: { entry: Entry; timezone: string; onHistory: (e: Entry) => v
               </table>
             </div>
           )}
-          <p className="font-mono text-xs break-all text-slate-500">{entry.entryHash}</p>
+          <p className="font-mono text-xs break-all text-muted">{entry.entryHash}</p>
           <Button kind="quiet" onClick={() => props.onHistory(entry)}>
             History of this record
           </Button>
@@ -150,7 +150,7 @@ export function Audit(props: { api: Api; timezone: string; onVerified: () => voi
             Offline verifier
           </a>
         </div>
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-muted">
           Keep a download now and then. A copy you hold is what shows if history is ever rewritten.
           Downloads use the filters below; only an unfiltered one can prove nothing is missing.
         </p>
@@ -195,7 +195,7 @@ export function Audit(props: { api: Api; timezone: string; onVerified: () => voi
             <Row key={e.seq} entry={e} timezone={timezone} onHistory={setRecord} />
           ))}
         </ul>
-        {entries.length === 0 && !error && <p className="text-sm text-slate-500">Nothing here.</p>}
+        {entries.length === 0 && !error && <p className="text-sm text-muted">Nothing here.</p>}
         {cursor && (
           <Button kind="quiet" onClick={() => load(cursor)}>
             Older entries

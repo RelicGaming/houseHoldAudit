@@ -43,7 +43,7 @@ function Board({ context }: { context: ProjectContext }) {
                 >
                   <span>
                     <span className="font-medium underline">{p.title}</span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-muted">
                       {name(p.ownerUserId)}
                       {p.priority !== 'normal' && ` · ${p.priority} priority`}
                       {p.targetEnd && ` · by ${formatDateAU(p.targetEnd)}`}

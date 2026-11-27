@@ -36,7 +36,7 @@ export function QuickAdd({ api, navigate }: { api: Api; navigate: (to: string) =
       </Card>
       <Card title="Note on a project">
         {projects.data && choices.length === 0 ? (
-          <p className="text-sm text-slate-500">There is no project to put a note on yet.</p>
+          <p className="text-sm text-muted">There is no project to put a note on yet.</p>
         ) : (
           <form onSubmit={note.onSubmit} className="space-y-3">
             <Select label="Project" name="projectId" required>
@@ -63,7 +63,7 @@ export function QuickAdd({ api, navigate }: { api: Api; navigate: (to: string) =
       </Card>
       <Card title="Vote">
         {home.data?.votes.length === 0 && (
-          <p className="text-sm text-slate-500">Nothing is waiting for your vote.</p>
+          <p className="text-sm text-muted">Nothing is waiting for your vote.</p>
         )}
         <ul className="text-sm">
           {home.data?.votes.map((v) => (

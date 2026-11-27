@@ -114,7 +114,7 @@ export function TwoFactor(props: { api: Api; enabled: boolean; onChange: () => v
             instead.
           </p>
           <QrCode text={step.otpauthUri} />
-          <p className="text-xs text-slate-500">Or type the key in by hand:</p>
+          <p className="text-xs text-muted">Or type the key in by hand:</p>
           <p className="font-mono text-base break-all">{groupSecret(step.secret)}</p>
           {code}
           <ErrorText>{confirm.error}</ErrorText>

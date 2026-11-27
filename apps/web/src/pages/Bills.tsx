@@ -115,9 +115,9 @@ function Due(props: {
       <div className="flex justify-between gap-3">
         <span>
           <span className="font-medium">{instance.name}</span>
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-muted">
             Due {formatDateAU(instance.dueDate)} ·{' '}
-            <span className={instance.overdue ? 'font-semibold text-red-700' : ''}>
+            <span className={instance.overdue ? 'font-semibold text-bad' : ''}>
               {dueState(instance)}
             </span>
             {instance.skipReason && ` · ${instance.skipReason}`}
@@ -289,7 +289,7 @@ export function Bills({ api, timezone, me }: { api: Api; timezone: string; me: U
   const groups = groupInstances(due.data?.instances ?? []);
   const list = (title: string, instances: BillInstance[], empty: string) => (
     <Card title={title}>
-      {instances.length === 0 && <p className="text-sm text-slate-500">{empty}</p>}
+      {instances.length === 0 && <p className="text-sm text-muted">{empty}</p>}
       <ul className="divide-y divide-slate-200 dark:divide-slate-800">
         {instances.map((i) => (
           <Due
@@ -318,9 +318,9 @@ export function Bills({ api, timezone, me }: { api: Api; timezone: string; me: U
         <ul className="mb-4 divide-y divide-slate-200 dark:divide-slate-800">
           {bills.data?.bills.map((b) => (
             <li key={b.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
-              <span className={b.active ? '' : 'text-slate-400'}>
+              <span className={b.active ? '' : 'text-muted'}>
                 <span className="font-medium">{b.name}</span>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-muted">
                   {formatCents(b.expectedAmountCents)} · {FREQUENCY_LABELS[b.frequency]} from{' '}
                   {formatDateAU(b.anchorDate)}
                   {b.active ? '' : ' · switched off'}

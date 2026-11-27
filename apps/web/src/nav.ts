@@ -1,4 +1,6 @@
 /** Where the navigation goes, kept apart from the markup. */
+import type { Screen } from './screens.js';
+
 export interface NavItem {
   label: string;
   path: string;
@@ -34,3 +36,25 @@ export const moreLinks = (role: 'admin' | 'member'): NavItem[] => [
 
 export const noteProjects = <T extends { status: string }>(projects: T[]): T[] =>
   projects.filter((p) => p.status !== 'archived');
+
+const TITLES: Partial<Record<Screen, string>> = {
+  setup: 'Set up',
+  'sign-in': 'Sign in',
+  enrol: 'Set up two-factor sign-in',
+  home: 'Home',
+  settings: 'Settings',
+  admin: 'Admin',
+  audit: 'Audit log',
+  money: 'Money',
+  mortgage: 'Mortgage',
+  bills: 'Bills',
+  contributions: 'Contributions',
+  projects: 'Projects',
+  more: 'More',
+  add: 'Quick add',
+  notifications: 'Notifications',
+};
+
+/** What the browser tab (and a screen reader) calls the current screen. */
+export const titleFor = (screen: Screen, household: string): string =>
+  TITLES[screen] ? `${TITLES[screen]} · ${household}` : household;

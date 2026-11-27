@@ -16,7 +16,7 @@ import { field, useSubmit } from '../use-submit.js';
 function Figure({ label, cents }: { label: string; cents: number }) {
   return (
     <div>
-      <p className="text-xs text-slate-500">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
       <p className="text-xl font-semibold tabular-nums">{formatCents(cents)}</p>
     </div>
   );
@@ -83,7 +83,7 @@ export function MortgageSummary(props: {
             <li key={loan.accountId}>
               <span className="font-medium">{loan.name}</span> · {rateText(loan.rateBps)}
               {loan.estimatedInterestCents !== null && (
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-muted">
                   About {formatCents(loan.estimatedInterestCents)} interest this month; the offset
                   saves about {formatCents(loan.savedByOffsetCents ?? 0)}. An estimate: the lender’s
                   statement is what counts.
@@ -95,6 +95,9 @@ export function MortgageSummary(props: {
       </Card>
       <Card title="Balances and statements">
         <ErrorText>{balances.error ?? error}</ErrorText>
+        {balances.data?.balances.length === 0 && (
+          <p className="text-sm text-muted">No accounts to show yet.</p>
+        )}
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
           {balances.data?.balances.map((b) => {
             const account = accounts.find((a) => a.id === b.accountId);
@@ -103,7 +106,7 @@ export function MortgageSummary(props: {
                 <div className="flex justify-between gap-3">
                   <span>
                     <span className="font-medium">{account ? accountLabel(account) : '…'}</span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-muted">
                       {b.statement
                         ? `Statement of ${formatDateAU(b.statement.statementDate)}: ${formatCents(b.statement.balanceCents)} · ${driftText(b.statement.driftCents)}`
                         : 'No statement entered'}

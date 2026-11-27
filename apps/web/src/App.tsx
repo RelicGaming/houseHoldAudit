@@ -17,6 +17,7 @@ import { Projects } from './pages/Projects.js';
 import { Setup } from './pages/Setup.js';
 import { SignIn } from './pages/SignIn.js';
 import { TwoFactor } from './pages/TwoFactor.js';
+import { titleFor } from './nav.js';
 import { screenFor, type User } from './screens.js';
 import { Shell } from './Shell.js';
 import { useChainStatus, useServerStatus } from './status.js';
@@ -91,6 +92,9 @@ export function App() {
   };
 
   const screen = screenFor({ path, setupRequired, user, mustEnrol });
+  useEffect(() => {
+    document.title = titleFor(screen, meta?.name ?? 'House Hold Audit');
+  }, [screen, meta?.name]);
   const chain = useChainStatus(Boolean(user) && !mustEnrol, `${path}:${verified}`);
   const timezone = meta?.timezone ?? 'Australia/Brisbane';
   const unread = useUnread(signedInApi, Boolean(user) && !mustEnrol, `${path}:${read}`);
@@ -98,7 +102,7 @@ export function App() {
   if (screen === 'loading') {
     return (
       <CentredPage title="House Hold Audit">
-        <p className="text-sm text-slate-500">Loading…</p>
+        <p className="text-sm text-muted">Loading…</p>
         <ErrorText>{startError}</ErrorText>
       </CentredPage>
     );

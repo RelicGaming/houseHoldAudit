@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { isOn, PHONE_TABS, TOP_NAV, type NavItem } from './nav.js';
 import { badge, bellLabel } from './notifications-logic.js';
 import type { User } from './screens.js';
@@ -34,8 +34,28 @@ export function Shell(props: {
       </a>
     ));
 
+  // A new screen starts at its content, so keyboard and screen reader users are not left on
+  // the link they followed.
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(path);
+  useEffect(() => {
+    if (shown.current === path) return;
+    shown.current = path;
+    main.current?.focus();
+  }, [path]);
+
   return (
     <div className="flex min-h-dvh flex-col pb-36 sm:pb-0">
+      <a
+        href="#main"
+        className="bg-brand-700 sr-only z-20 rounded-md px-3 py-2 text-white focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        onClick={(e) => {
+          e.preventDefault();
+          main.current?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <img src="/icon.svg" alt="" className="h-8 w-8" />
@@ -90,28 +110,34 @@ export function Shell(props: {
         </div>
       )}
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{props.children}</main>
+      <main
+        id="main"
+        ref={main}
+        tabIndex={-1}
+        className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 focus:outline-none"
+      >
+        {props.children}
+      </main>
 
-      <footer className="hidden border-t border-slate-200 py-3 text-center text-xs text-slate-500 sm:block dark:border-slate-800">
+      <footer className="hidden border-t border-slate-200 py-3 text-center text-xs text-muted sm:block dark:border-slate-800">
         {meta ? `v${meta.version} · ${meta.currency} · ${meta.dateFormat} · ${meta.timezone}` : ' '}
         {health?.head &&
           ` · Chain #${health.head.seq.toLocaleString('en-AU')} · ${health.head.entry_hash.slice(0, 12)}…`}
       </footer>
 
-      {path !== '/add' && (
-        <a
-          {...link('/add')}
-          aria-label="Quick add"
-          className="bg-brand-700 fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex h-14 w-14 items-center justify-center rounded-full text-3xl leading-none text-white shadow-lg sm:hidden"
-        >
-          +
-        </a>
-      )}
-
       <nav
         className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden dark:border-slate-800 dark:bg-slate-900"
         aria-label="Main"
       >
+        {path !== '/add' && (
+          <a
+            {...link('/add')}
+            aria-label="Quick add"
+            className="bg-brand-700 fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex h-14 w-14 items-center justify-center rounded-full text-3xl leading-none text-white shadow-lg sm:hidden"
+          >
+            +
+          </a>
+        )}
         {items(
           PHONE_TABS,
           (active) =>

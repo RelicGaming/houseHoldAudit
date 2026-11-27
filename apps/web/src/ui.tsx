@@ -8,7 +8,7 @@ import type {
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      {title && <h2 className="mb-3 text-sm font-medium text-slate-500">{title}</h2>}
+      {title && <h2 className="mb-3 text-sm font-medium text-muted">{title}</h2>}
       {children}
     </section>
   );
@@ -49,7 +49,7 @@ export function Button({
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+    <p role="alert" className="text-sm text-bad">
       {children}
     </p>
   );

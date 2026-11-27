@@ -178,12 +178,12 @@ function Row(props: {
   return (
     <li className="space-y-2 py-3 text-sm">
       <div className="flex justify-between gap-3">
-        <span className={settled ? 'text-slate-400' : ''}>
+        <span className={settled ? 'text-muted' : ''}>
           <span className="font-medium">{MOVEMENT_LABELS[row.kind]}</span>
           {mark && row.kind !== 'reversal' && (
             <span className="ml-2 rounded border px-1 text-xs">{mark}</span>
           )}
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-muted">
             {formatDateAU(row.entryDate)}
             {account && ` · ${accountLabel(account)}`}
             {person && ` · by ${person}`}
@@ -270,7 +270,7 @@ export function Mortgage({ api, timezone }: { api: Api; timezone: string }) {
           </Card>
           <Card title="Other movements">
             <MovementForm api={api} choices={choices} onDone={reload} />
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-muted">
               Bills and expenses paid from the offset are added on the Expenses tab; their
               withdrawals appear here by themselves.
             </p>
@@ -279,7 +279,7 @@ export function Mortgage({ api, timezone }: { api: Api; timezone: string }) {
       )}
       <Card title="Movements">
         <ErrorText>{error}</ErrorText>
-        {rows.length === 0 && <p className="text-sm text-slate-500">Nothing yet.</p>}
+        {rows.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
           {rows.map((row) => (
             <Row

@@ -21,7 +21,7 @@ export function Spending({ context, project }: { context: ProjectContext; projec
         {data?.entries.map((e) => (
           <li
             key={e.id}
-            className={`flex justify-between gap-3 ${e.reversedByEntryId || e.kind === 'reversal' ? 'text-slate-400' : ''}`}
+            className={`flex justify-between gap-3 ${e.reversedByEntryId || e.kind === 'reversal' ? 'text-muted' : ''}`}
           >
             <span>
               {formatDateAU(e.entryDate)} · {e.payee || KIND_LABELS[e.kind]}
@@ -31,7 +31,7 @@ export function Spending({ context, project }: { context: ProjectContext; projec
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-muted">
         Mark an expense as being for this project on the Money page.
       </p>
     </Card>

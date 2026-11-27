@@ -7,6 +7,31 @@
   --color-brand-800: #115e59;
 }
 
+/*
+ * Coloured text that stays readable (4.5:1) on the page and on cards, in light and dark.
+ * Use these instead of picking a shade by hand; tools/a11y-check.mjs checks them.
+ */
+@utility text-muted {
+  color: var(--color-slate-600);
+  @media (prefers-color-scheme: dark) {
+    color: var(--color-slate-400);
+  }
+}
+
+@utility text-bad {
+  color: var(--color-red-700);
+  @media (prefers-color-scheme: dark) {
+    color: var(--color-red-400);
+  }
+}
+
+@utility text-good {
+  color: var(--color-emerald-800);
+  @media (prefers-color-scheme: dark) {
+    color: var(--color-emerald-400);
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }

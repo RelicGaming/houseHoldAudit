@@ -2,10 +2,10 @@
  * Recurring bills and their due dates. Paying one adds an entry to the ledger. When a bill
  * falls due is fixed once it is added: to change that, switch it off and add another.
  */
-import { and, asc, eq, gte, inArray, lte, not, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { addDays, FREQUENCIES, splitByBps, splitEqually, todayIn } from '@hha/shared';
+import { FREQUENCIES, splitByBps, splitEqually, todayIn } from '@hha/shared';
 import { changedFields, type Recorded } from '../audit/changes.js';
 import type { AppConfig } from '../config.js';
 import type { Db, Tx } from '../db/client.js';
@@ -16,6 +16,7 @@ import { checkMoneyCategory, createEntry } from '../entries/service.js';
 import { Refused, refusals, refuse } from '../http/errors.js';
 import { centsField, dateField, idParams, nameField } from '../http/fields.js';
 import { billNoteCounts, noteCounts, NONE } from '../notes/counts.js';
+import { instanceSchema, listInstances } from './list.js';
 import { addDueDates } from './schedule.js';
 import { lockInstance, paidCents, statusFor } from './service.js';
 
@@ -61,21 +62,6 @@ const recorded = (row: BillRow): Recorded => ({
   remind_days_before: row.remindDaysBefore,
   active: row.active,
 });
-
-const instanceSchema = z.object({
-  id: z.string(),
-  billId: z.string(),
-  name: z.string(),
-  dueDate: z.string(),
-  amountDueCents: z.number(),
-  paidCents: z.number(),
-  status: z.enum(['upcoming', 'part_paid', 'paid', 'skipped']),
-  skipReason: z.string().nullable(),
-  overdue: z.boolean(),
-  dueSoon: z.boolean(),
-});
-
-const OPEN = ['upcoming', 'part_paid'];
 
 type Checked = Pick<BillRow, 'categoryId' | 'defaultAccountId' | 'customSplitBps'> & {
   splitMode: string;
@@ -138,59 +124,6 @@ export const billRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
   const one = z.object({ bill: billSchema });
   const today = () => todayIn(config.TZ);
 
-  async function listInstances(options: {
-    id?: string;
-    status?: 'open' | 'paid' | 'skipped' | 'all';
-    from?: string;
-    to?: string;
-  }) {
-    const now = today();
-    const { id, status = 'all', from, to } = options;
-    const rows = await db
-      .select({
-        instance: billInstances,
-        bill: bills,
-        paid: sql<string>`(SELECT coalesce(-sum(amount_cents), 0) FROM financial_entries
-                            WHERE bill_instance_id = ${billInstances.id})`,
-      })
-      .from(billInstances)
-      .innerJoin(bills, eq(bills.id, billInstances.billId))
-      .where(
-        and(
-          id ? eq(billInstances.id, id) : undefined,
-          status === 'open' ? inArray(billInstances.status, OPEN) : undefined,
-          status === 'paid' || status === 'skipped' ? eq(billInstances.status, status) : undefined,
-          from ? gte(billInstances.dueDate, from) : undefined,
-          to ? lte(billInstances.dueDate, to) : undefined,
-          // A switched-off bill still owes what already fell due, but nothing to come.
-          not(
-            and(
-              eq(bills.active, false),
-              eq(billInstances.status, 'upcoming'),
-              gte(billInstances.dueDate, now),
-            )!,
-          ),
-        ),
-      )
-      .orderBy(asc(billInstances.dueDate), asc(billInstances.id));
-    return rows.map(({ instance, bill, paid }) => {
-      const open = OPEN.includes(instance.status);
-      const overdue = open && instance.dueDate < now;
-      return {
-        id: instance.id,
-        billId: instance.billId,
-        name: bill.name,
-        dueDate: instance.dueDate,
-        amountDueCents: instance.amountDueCents,
-        paidCents: Number(paid),
-        status: instance.status as z.infer<typeof instanceSchema>['status'],
-        skipReason: instance.skipReason,
-        overdue,
-        dueSoon: open && !overdue && instance.dueDate <= addDays(now, bill.remindDaysBefore),
-      };
-    });
-  }
-
   app.get(
     '/api/v1/bills',
     { schema: { response: { 200: z.object({ bills: z.array(listedBill) }) } } },
@@ -216,7 +149,7 @@ export const billRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
         response: { 200: z.object({ instances: z.array(instanceSchema) }) },
       },
     },
-    async (req) => ({ instances: await listInstances(req.query) }),
+    async (req) => ({ instances: await listInstances(db, today(), req.query) }),
   );
 
   app.post(
@@ -385,7 +318,7 @@ export const billRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
             diff: { before: was, after: is },
           });
         });
-        const [instance] = await listInstances({ id });
+        const [instance] = await listInstances(db, today(), { id });
         return { instance: instance! };
       } catch (err) {
         return refuse(err, reply);
@@ -437,7 +370,7 @@ export const billRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
             },
           });
         });
-        const [instance] = await listInstances({ id });
+        const [instance] = await listInstances(db, today(), { id });
         return { instance: instance! };
       } catch (err) {
         return refuse(err, reply);

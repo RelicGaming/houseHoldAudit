@@ -30,7 +30,6 @@ export function useServerStatus(who: string | undefined) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +43,6 @@ export function useServerStatus(who: string | undefined) {
         setMeta(m);
         setHealth(h);
         setError(null);
-        setCheckedAt(new Date());
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
       }
@@ -57,7 +55,7 @@ export function useServerStatus(who: string | undefined) {
     };
   }, [who]);
 
-  return { meta, health, error, checkedAt };
+  return { meta, health, error };
 }
 
 export interface ChainStatus {

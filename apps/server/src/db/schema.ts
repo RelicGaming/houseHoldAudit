@@ -269,6 +269,8 @@ export const notes = pgTable('notes', {
   parentNoteId: uuid('parent_note_id'),
   financialEntryId: uuid('financial_entry_id'),
   billId: uuid('bill_id'),
+  projectId: uuid('project_id'),
+  projectTaskId: uuid('project_task_id'),
   authorUserId: uuid('author_user_id').notNull(),
   kind: text('kind').notNull(),
   bodyMd: text('body_md').notNull(),

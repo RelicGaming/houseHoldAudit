@@ -144,6 +144,8 @@ Run the app locally: start a database (for example `docker compose up -d db migr
 
 All settings are in [`.env.example`](.env.example), with comments. The defaults are AUD, `DD/MM/YYYY`, `en-AU` and `TZ=Australia/Brisbane`.
 
+The app verifies the audit chain at `CHAIN_CHECK_TIME` (03:30) and adds bill dates and settles closed votes at `DAILY_JOBS_TIME` (00:10), as well as at every start. `docker compose logs app` shows `audit chain checked` and `daily jobs ran` each time.
+
 `TZ` is the one timezone setting. Today's date, bill due dates, voting closing dates, audit date filters and the nightly job times all follow it. It is not editable in the app; the Admin page shows what is in force. Change it in `.env` and run `docker compose up -d`.
 
 ## Signing in

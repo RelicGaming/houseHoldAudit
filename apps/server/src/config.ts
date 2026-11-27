@@ -18,6 +18,8 @@ export const dbConfigSchema = z.object({
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
 });
 
+const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'must be a time as HH:MM');
+
 const appConfigSchema = dbConfigSchema.extend({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   HOST: z.string().default('0.0.0.0'),
@@ -38,6 +40,10 @@ const appConfigSchema = dbConfigSchema.extend({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   API_DOCS: bool.default(false),
   WEB_DIST_DIR: z.string().optional(),
+  /** When bill dates are added and closed votes settled, in TZ. */
+  DAILY_JOBS_TIME: timeOfDay.default('00:10'),
+  /** When the whole audit chain is verified, in TZ. */
+  CHAIN_CHECK_TIME: timeOfDay.default('03:30'),
 });
 
 export type AppConfig = z.infer<typeof appConfigSchema>;

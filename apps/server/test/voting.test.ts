@@ -199,7 +199,8 @@ describe.skipIf(!hasTestDb)('voting on projects', () => {
       await t.sql`UPDATE projects SET vote_closes_at = now() - interval '1 minute'
                    WHERE id IN (${approved}, ${held})`;
       const seq = await h.lastSeq();
-      await closeVotes(t.db);
+      expect(await closeVotes(t.db)).toBeGreaterThanOrEqual(2);
+      expect(await closeVotes(t.db)).toBe(0);
       expect((await read(approved)).status).toBe('approved');
       expect((await read(held)).status).toBe('rejected');
       expect((await read(still)).status).toBe('open');

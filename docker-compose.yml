@@ -71,6 +71,8 @@ services:
       UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-20}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       API_DOCS: ${API_DOCS:-false}
+      DAILY_JOBS_TIME: ${DAILY_JOBS_TIME:-00:10}
+      CHAIN_CHECK_TIME: ${CHAIN_CHECK_TIME:-03:30}
     volumes:
       - hha_uploads:/data/uploads
     depends_on:

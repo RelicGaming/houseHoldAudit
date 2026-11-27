@@ -8,6 +8,7 @@ import { ContributionsPage } from './pages/Contributions.js';
 import { Home } from './pages/Home.js';
 import { Money } from './pages/Money.js';
 import { More } from './pages/More.js';
+import { Notifications } from './pages/Notifications.js';
 import { QuickAdd } from './pages/QuickAdd.js';
 import { MoneyTabs } from './pages/MoneyTabs.js';
 import { Mortgage } from './pages/Mortgage.js';
@@ -21,6 +22,7 @@ import { Shell } from './Shell.js';
 import { useChainStatus, useServerStatus } from './status.js';
 import { Button, CentredPage, ErrorText } from './ui.js';
 import { usePath } from './use-path.js';
+import { useUnread } from './use-unread.js';
 
 export function App() {
   const [path, navigate] = usePath();
@@ -30,6 +32,8 @@ export function App() {
   const [mustEnrol, setMustEnrol] = useState(false);
   /** Counts manual checks, so the banner updates straight after one. */
   const [verified, setVerified] = useState(0);
+  /** Counts notifications marked read, so the bell updates straight after. */
+  const [read, setRead] = useState(0);
   const { meta, health, error } = useServerStatus(user?.id);
 
   const loadUser = useCallback(async () => {
@@ -89,6 +93,7 @@ export function App() {
   const screen = screenFor({ path, setupRequired, user, mustEnrol });
   const chain = useChainStatus(Boolean(user) && !mustEnrol, `${path}:${verified}`);
   const timezone = meta?.timezone ?? 'Australia/Brisbane';
+  const unread = useUnread(signedInApi, Boolean(user) && !mustEnrol, `${path}:${read}`);
 
   if (screen === 'loading') {
     return (
@@ -122,6 +127,7 @@ export function App() {
       navigate={navigate}
       onSignOut={signOut}
       warning={chainWarning(chain)}
+      unread={unread}
     >
       {screen === 'audit' ? (
         <Audit api={signedInApi} timezone={timezone} onVerified={() => setVerified((n) => n + 1)} />
@@ -144,6 +150,13 @@ export function App() {
         <Admin api={signedInApi} myId={user.id} timezone={timezone} />
       ) : screen === 'more' ? (
         <More user={user} meta={meta} navigate={navigate} onSignOut={signOut} />
+      ) : screen === 'notifications' ? (
+        <Notifications
+          api={signedInApi}
+          timezone={timezone}
+          navigate={navigate}
+          onRead={() => setRead((n) => n + 1)}
+        />
       ) : screen === 'add' ? (
         <QuickAdd api={signedInApi} navigate={navigate} />
       ) : screen === 'settings' ? (

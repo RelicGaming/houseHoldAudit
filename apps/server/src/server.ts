@@ -4,6 +4,7 @@ import { announceSetup } from './auth/setup.js';
 import { runBillSchedule } from './bills/schedule.js';
 import { loadConfig } from './config.js';
 import { startJobs } from './jobs.js';
+import { notifyBills } from './notifications/bills.js';
 import { closeVotes } from './projects/voting.js';
 import { createDb, createSql } from './db/client.js';
 
@@ -36,6 +37,7 @@ async function main() {
     checkChain: () => monitor.check(),
     addBillDates: (today) => runBillSchedule(db, today),
     closeVotes: () => closeVotes(db),
+    notifyBills: (today) => notifyBills(db, today),
     log: app.log,
   });
 }

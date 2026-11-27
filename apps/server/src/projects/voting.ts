@@ -8,6 +8,7 @@ import { SYSTEM_ACTOR } from '../audit/append.js';
 import type { Db, Tx } from '../db/client.js';
 import { recordedTransaction, type Recorder } from '../db/ledger-tx.js';
 import { household, projects, users, votes } from '../db/schema.js';
+import { notify } from '../notifications/notify.js';
 import { lockProject } from './lock.js';
 import type { ProjectRow } from './view.js';
 
@@ -45,6 +46,16 @@ export async function startRound(
     })
     .where(eq(projects.id, project.id))
     .returning();
+  await notify(
+    tx,
+    {
+      event: 'vote_needed',
+      title: `Your vote is needed: ${row!.title}`,
+      link: `/projects/${row!.id}`,
+      key: `vote_needed:${row!.id}:${row!.votingRound}`,
+    },
+    { only: await eligibleVoters(tx), except: userId },
+  );
   return row!;
 }
 
@@ -67,6 +78,16 @@ export async function finishRound(
     summary: by.summary,
     diff: { before: { status: project.status }, after: { status: outcome } },
   });
+  await notify(
+    tx,
+    {
+      event: 'vote_decided',
+      title: by.summary,
+      link: `/projects/${project.id}`,
+      key: `vote_decided:${project.id}:${project.votingRound}`,
+    },
+    { except: by.id },
+  );
   return row!;
 }
 

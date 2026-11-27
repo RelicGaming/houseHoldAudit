@@ -16,6 +16,7 @@ import type { AppConfig } from '../config.js';
 import type { Db } from '../db/client.js';
 import { household } from '../db/schema.js';
 import { appendAudit, AUDIT_LOCK_KEY } from './append.js';
+import { chainFailed, notify } from '../notifications/notify.js';
 import type { ChainMonitor } from './chain-monitor.js';
 import { checkStoredChain, readEvents, readHead } from './read.js';
 import { readVerifierPage } from './verifier-page.js';
@@ -134,8 +135,9 @@ export const auditRoutes: FastifyPluginAsyncZod<{
     monitor.note({ ok, problems });
     const checkedAt = new Date().toISOString();
     const name = req.auth!.user.displayName;
-    await db.transaction((tx) =>
-      appendAudit(tx, {
+    await db.transaction(async (tx) => {
+      if (problems[0]) await notify(tx, chainFailed(problems[0].seq));
+      await appendAudit(tx, {
         actor: actorOf(req),
         entity: { type: 'audit', id: 'chain' },
         action: 'audit.verified',
@@ -151,8 +153,8 @@ export const auditRoutes: FastifyPluginAsyncZod<{
             head_hash: head?.entry_hash ?? null,
           },
         },
-      }),
-    );
+      });
+    });
     return { ok, checked, head, problems: problems.slice(0, 100), checkedAt };
   });
 

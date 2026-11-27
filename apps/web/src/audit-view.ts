@@ -29,3 +29,11 @@ export function changeRows(diff: { before: Side; after: Side }) {
     after: show(diff.after?.[field]),
   }));
 }
+
+export function chainWarning(
+  status: { ok: boolean | null; problemSeq: number | null } | null,
+): string | null {
+  if (status?.ok !== false) return null;
+  const where = status.problemSeq ? ` from entry #${status.problemSeq}` : '';
+  return `The audit log does not check out${where}. Keep your earlier downloads and compare them.`;
+}

@@ -59,3 +59,24 @@ export function useServerStatus(who: string | undefined) {
 
   return { meta, health, error, checkedAt };
 }
+
+export interface ChainStatus {
+  ok: boolean | null;
+  problemSeq: number | null;
+}
+
+/** The result of the last full check, asked again whenever `refresh` changes and every minute. */
+export function useChainStatus(signedIn: boolean, refresh: string) {
+  const [status, setStatus] = useState<ChainStatus | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    const load = () =>
+      getJson<ChainStatus>('/api/v1/audit/status')
+        .then(setStatus)
+        .catch(() => {});
+    void load();
+    const timer = setInterval(() => void load(), 60_000);
+    return () => clearInterval(timer);
+  }, [signedIn, refresh]);
+  return signedIn ? status : null;
+}

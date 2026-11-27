@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditQuery, changeRows } from '../src/audit-view.js';
+import { auditQuery, chainWarning, changeRows } from '../src/audit-view.js';
 import { screenFor } from '../src/screens.js';
 
 describe('filters as a query', () => {
@@ -56,5 +56,17 @@ describe('the audit screen', () => {
       totpEnabled: false,
     };
     expect(screenFor({ path: '/audit', setupRequired: false, user })).toBe('audit');
+  });
+});
+
+describe('the warning banner', () => {
+  it('is silent until a check has failed', () => {
+    expect(chainWarning(null)).toBeNull();
+    expect(chainWarning({ ok: null, problemSeq: null })).toBeNull();
+    expect(chainWarning({ ok: true, problemSeq: null })).toBeNull();
+  });
+
+  it('names the first entry that does not check out', () => {
+    expect(chainWarning({ ok: false, problemSeq: 12 })).toMatch(/entry #12/);
   });
 });

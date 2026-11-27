@@ -15,7 +15,9 @@ import {
 import type { Db } from '../db/client.js';
 import { household } from '../db/schema.js';
 import { appendAudit, AUDIT_LOCK_KEY } from './append.js';
+import type { ChainMonitor } from './chain-monitor.js';
 import { checkStoredChain, readEvents, readHead } from './read.js';
+import { readVerifierPage } from './verifier-page.js';
 
 const date = z.string().refine(isIsoDate, 'not a calendar date');
 const filterShape = {
@@ -62,7 +64,10 @@ function toPage(rows: ExportedAuditEvent[], limit: number) {
 // GET routes that write must not also answer HEAD, which would record without sending.
 const writes = { exposeHeadRoute: false };
 
-export const auditRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }) => {
+export const auditRoutes: FastifyPluginAsyncZod<{ db: Db; monitor: ChainMonitor }> = async (
+  app,
+  { db, monitor },
+) => {
   const home = async () => {
     const [row] = await db
       .select({ id: household.id, name: household.name, timezone: household.timezone })
@@ -114,8 +119,18 @@ export const auditRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }
     },
   );
 
+  app.get('/api/v1/audit/status', async () => monitor.status());
+
+  app.get('/api/v1/audit/verifier.html', async (_req, reply) => {
+    void reply
+      .header('content-disposition', 'attachment; filename="audit-verifier.html"')
+      .type('text/html; charset=utf-8');
+    return readVerifierPage();
+  });
+
   app.get('/api/v1/audit/verify', writes, async (req) => {
     const { ok, checked, head, problems } = await checkStoredChain(db);
+    monitor.note({ ok, problems });
     const checkedAt = new Date().toISOString();
     const name = req.auth!.user.displayName;
     await db.transaction((tx) =>

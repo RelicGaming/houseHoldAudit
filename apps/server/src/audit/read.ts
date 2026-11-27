@@ -8,6 +8,7 @@ import {
   type AuditRef,
   type ChainHead,
   type ExportedAuditEvent,
+  type ExportReport,
 } from '@hha/shared';
 import type { Db, Tx } from '../db/client.js';
 import { auditHead, auditLog } from '../db/schema.js';
@@ -102,4 +103,10 @@ export function checkStoredChain(db: Db) {
     // One snapshot, so entries added meanwhile cannot look like a mismatch.
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );
+}
+
+/** The stored chain as a verifier report, for `verify-audit --db`. */
+export async function databaseReport(db: Db): Promise<ExportReport> {
+  const { ok, checked, head, problems } = await checkStoredChain(db);
+  return { ok, format: 'database', checked, complete: true, head, problems, warnings: [] };
 }

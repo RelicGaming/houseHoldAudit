@@ -42,6 +42,8 @@ export interface VerifyOptions {
   expectedHead?: ChainHead;
   /** The events claim to be the whole history, so they must start at 1 and reach the head. */
   complete?: boolean;
+  /** False for a filtered selection: only neighbouring entries can be linked. */
+  contiguous?: boolean;
 }
 
 export async function verifyAuditChain(
@@ -61,13 +63,15 @@ export async function verifyAuditChain(
     add(first.seq, 'gap', `the history should start at seq 1 but starts at ${first.seq}`);
   }
 
+  const contiguous = options.contiguous ?? true;
   for (const event of events) {
     const { canonical, entry_hash, ...payload } = event;
 
-    if (expectedSeq !== null && event.seq !== expectedSeq) {
+    const skipped = expectedSeq !== null && event.seq !== expectedSeq;
+    if (skipped && (contiguous || event.seq < expectedSeq!)) {
       add(event.seq, 'gap', `expected seq ${expectedSeq} but found ${event.seq}`);
     }
-    if (expectedPrev !== null && event.prev_hash !== expectedPrev) {
+    if (expectedPrev !== null && (contiguous || !skipped) && event.prev_hash !== expectedPrev) {
       add(event.seq, 'broken_link', 'prev_hash does not match the previous entry_hash');
     }
     if ((await sha256Hex(canonical)) !== entry_hash) {

@@ -5,7 +5,7 @@
  */
 import type { AuditDiff } from '@hha/shared';
 
-const DIFF_FIELDS: Record<string, readonly string[]> = {
+export const DIFF_FIELDS: Record<string, readonly string[]> = {
   household: [
     'household_id',
     'app_version',
@@ -21,7 +21,18 @@ const DIFF_FIELDS: Record<string, readonly string[]> = {
   ],
   user: ['username', 'display_name', 'role', 'status', 'is_voting_member'],
   // Downloads and checks of the log itself.
-  audit: ['format', 'from_seq', 'to_seq', 'filter', 'head_seq', 'head_hash', 'ok', 'checked'],
+  audit: [
+    'format',
+    'from_seq',
+    'to_seq',
+    'filter',
+    'head_seq',
+    'head_hash',
+    'ok',
+    'checked',
+    'first_problem_seq',
+    'first_problem_code',
+  ],
 };
 
 export function allowedDiff(entityType: string, diff: AuditDiff): AuditDiff {

@@ -1,0 +1,281 @@
+/** The Slice 1 acceptance list: Audit Log Spec §10. */
+import type { RouteOptions } from 'fastify';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { canonicalize, sha256Hex, verifyExportText, type AuditExport } from '@hha/shared';
+import { allowedDiff, DIFF_FIELDS } from '../src/audit/diff-fields.js';
+import { checkStoredChain, databaseReport } from '../src/audit/read.js';
+import { buildApp } from '../src/app.js';
+import { announceSetup } from '../src/auth/setup.js';
+import { base32Decode, totpCode } from '../src/auth/totp.js';
+import { loadConfig } from '../src/config.js';
+import { createDb, createSql } from '../src/db/client.js';
+import { browser, startTestApp, type TestApp } from './helpers/test-app.js';
+import { createTestDb, hasTestDb } from './helpers/test-db.js';
+
+const SECRET_FIELDS = [
+  'password',
+  'password_hash',
+  'passwordHash',
+  'totp_secret',
+  'totp_secret_enc',
+  'recovery_codes',
+  'code_hash',
+  'token',
+  'token_hash',
+  'app_encryption_key',
+];
+
+describe('secrets', () => {
+  it.each(Object.keys(DIFF_FIELDS))('can never be listed for a %s diff', (type) => {
+    const everything = Object.fromEntries(
+      [...SECRET_FIELDS, ...DIFF_FIELDS[type]!].map((f) => [f, 'value']),
+    );
+    const { after } = allowedDiff(type, { before: null, after: everything });
+    expect(Object.keys(after!).filter((f) => SECRET_FIELDS.includes(f))).toEqual([]);
+  });
+});
+
+describe.skipIf(!hasTestDb)('tampering with the database', () => {
+  let t: TestApp;
+  let sam: ReturnType<typeof browser>;
+
+  beforeEach(async () => {
+    t = await startTestApp();
+    // A history of a dozen or so entries.
+    for (let i = 0; i < 6; i++) await browser(t.app).login('alex', t.passwords.alex);
+    sam = browser(t.app);
+    await sam.login('sam', t.passwords.sam);
+  });
+  afterEach(async () => {
+    await t?.close();
+  });
+
+  /** Does what only someone with database superuser rights can: edits around the triggers. */
+  const asIntruder = (statement: string) =>
+    t.superuser.begin(async (tx) => {
+      await tx`SET LOCAL session_replication_role = replica`;
+      await tx.unsafe(statement);
+    });
+  const problems = async () => (await checkStoredChain(t.db)).problems;
+  const download = async (format: 'json' | 'csv') =>
+    (await sam.get(`/api/v1/audit/export.${format}`)).body;
+
+  it('produces downloads the standalone checks accept', async () => {
+    const admin = browser(t.app);
+    await admin.login('alex', t.passwords.alex);
+    await admin.patch('/api/v1/household', {
+      name: '=Sneaky, "quoted"\nname',
+      revoteChangeBps: 250,
+    });
+    const json = await download('json');
+    const csv = await download('csv');
+    expect((await verifyExportText(json)).problems).toEqual([]);
+    expect((await verifyExportText(csv)).problems).toEqual([]);
+    expect(await verifyExportText(csv, { previous: json })).toMatchObject({ ok: true });
+    expect(await databaseReport(t.db)).toMatchObject({ ok: true, format: 'database' });
+  });
+
+  it('is caught when a summary is edited', async () => {
+    await asIntruder("UPDATE audit_log SET summary = 'x' WHERE seq = 5");
+    expect(await problems()).toContainEqual(
+      expect.objectContaining({ seq: 5, code: 'canonical_mismatch' }),
+    );
+  });
+
+  it('is caught as a hash mismatch when the hashed text is edited too', async () => {
+    // Entry 5 is the seed adding Jordan.
+    await asIntruder(
+      "UPDATE audit_log SET canonical = replace(canonical, 'jordan', 'jordon') WHERE seq = 5",
+    );
+    expect(await problems()).toContainEqual(
+      expect.objectContaining({ seq: 5, code: 'hash_mismatch' }),
+    );
+  });
+
+  it('is caught when an entry is deleted', async () => {
+    await asIntruder('DELETE FROM audit_log WHERE seq = 7');
+    const found = await problems();
+    expect(found).toContainEqual(
+      expect.objectContaining({ code: 'gap', message: expect.stringContaining('seq 7') }),
+    );
+    expect(await databaseReport(t.db)).toMatchObject({ ok: false });
+  });
+
+  it('is only caught by an older download when the chain is rewritten consistently', async () => {
+    const before = await download('json');
+    await t.superuser.begin(async (tx) => {
+      await tx`SET LOCAL session_replication_role = replica`;
+      const rows = await tx<{ seq: string; canonical: string }[]>`
+        SELECT seq, canonical FROM audit_log WHERE seq >= 10 ORDER BY seq`;
+      const [ninth] = await tx<{ entry_hash: string }[]>`
+        SELECT entry_hash FROM audit_log WHERE seq = 9`;
+      let previous = ninth!.entry_hash;
+      for (const row of rows) {
+        const payload = { ...JSON.parse(row.canonical), summary: 'history, improved' };
+        payload.prev_hash = previous;
+        const canonical = canonicalize(payload);
+        previous = await sha256Hex(canonical);
+        await tx`UPDATE audit_log SET summary = ${payload.summary}, canonical = ${canonical},
+                   prev_hash = ${payload.prev_hash}, entry_hash = ${previous}
+                  WHERE seq = ${row.seq}`;
+      }
+      await tx`UPDATE audit_head SET entry_hash = ${previous}`;
+    });
+
+    expect(await problems()).toEqual([]);
+    const after = await download('json');
+    expect((await verifyExportText(after)).ok).toBe(true);
+    expect(await verifyExportText(after, { previous: before })).toMatchObject({
+      ok: false,
+      previous: { code: 'previous_head_changed' },
+    });
+    expect((JSON.parse(after) as AuditExport).server_check.ok).toBe(true);
+  });
+});
+
+describe.skipIf(!hasTestDb)('every route that changes something', () => {
+  const routes: string[] = [];
+  const record = (route: RouteOptions) => {
+    const methods = [route.method].flat();
+    const writingGet = route.exposeHeadRoute === false;
+    for (const method of methods) {
+      const changes = !['GET', 'HEAD', 'OPTIONS'].includes(method) || writingGet;
+      if (changes && method !== 'HEAD' && route.url.startsWith('/api/v1/')) {
+        routes.push(`${method} ${route.url}`);
+      }
+    }
+  };
+
+  it('writes to the audit log, and never a secret', async () => {
+    const t = await startTestApp({}, { onRoute: record });
+    const secrets: string[] = [...Object.values(t.passwords), 'argon2'];
+    const covered: string[] = [];
+    const count = async () => {
+      const [row] = await t.sql<{ n: number }[]>`SELECT count(*)::int AS n FROM audit_log`;
+      return row!.n;
+    };
+    /** Runs one request that should succeed, and checks it left an entry behind. */
+    const does = async <R extends { statusCode: number; body: string }>(
+      route: string,
+      request: () => Promise<R>,
+    ) => {
+      const before = await count();
+      const res = await request();
+      expect(`${route}: ${res.statusCode} ${res.statusCode < 300 ? '' : res.body}`).toMatch(
+        /: 2\d\d $/,
+      );
+      expect(`${route}: ${(await count()) > before}`).toBe(`${route}: true`);
+      covered.push(route);
+      return res;
+    };
+    const client = () => {
+      const b = browser(t.app);
+      return Object.assign(b, {
+        remember: () => b.cookie && secrets.push(b.cookie.split('=')[1]!),
+      });
+    };
+
+    try {
+      const alex = client();
+      await does('POST /api/v1/auth/login', () => alex.login('alex', t.passwords.alex));
+      alex.remember();
+
+      const sam = client();
+      await sam.login('sam', t.passwords.sam);
+      const spare = client();
+      await spare.login('sam', t.passwords.sam);
+      const list = (await sam.get('/api/v1/auth/sessions')).json().sessions;
+      const other = list.find((s: { current: boolean }) => !s.current).id;
+      await does('DELETE /api/v1/auth/sessions/:id', () =>
+        sam.del(`/api/v1/auth/sessions/${other}`),
+      );
+      await client().login('sam', t.passwords.sam);
+      await does('DELETE /api/v1/auth/sessions', () => sam.del('/api/v1/auth/sessions'));
+
+      const NEW = 'a fresh and lengthy passphrase';
+      secrets.push(NEW);
+      await does('POST /api/v1/auth/password', () =>
+        sam.post('/api/v1/auth/password', { currentPassword: t.passwords.sam, newPassword: NEW }),
+      );
+
+      const setup = await does('POST /api/v1/auth/totp/setup', () =>
+        sam.post('/api/v1/auth/totp/setup', { password: NEW }),
+      );
+      const secret: string = JSON.parse(setup.body).secret;
+      const code = async () => {
+        await t.sql`UPDATE users SET totp_last_step = NULL`;
+        return totpCode(base32Decode(secret));
+      };
+      const enabled = await does('POST /api/v1/auth/totp/enable', async () =>
+        sam.post('/api/v1/auth/totp/enable', { code: await code() }),
+      );
+      secrets.push(secret, ...JSON.parse(enabled.body).recoveryCodes);
+      const half = client();
+      await half.login('sam', NEW);
+      half.remember();
+      await does('POST /api/v1/auth/login/totp', async () =>
+        half.post('/api/v1/auth/login/totp', { code: await code() }),
+      );
+      await does('POST /api/v1/auth/totp/disable', async () =>
+        sam.post('/api/v1/auth/totp/disable', { password: NEW, code: await code() }),
+      );
+      await does('POST /api/v1/auth/logout', () => sam.post('/api/v1/auth/logout'));
+
+      const created = await does('POST /api/v1/users', () =>
+        alex.post('/api/v1/users', { username: 'casey', displayName: 'Casey', role: 'member' }),
+      );
+      const { user, temporaryPassword } = JSON.parse(created.body);
+      secrets.push(temporaryPassword);
+      const person = `/api/v1/users/${user.id}`;
+      await does('PATCH /api/v1/users/:id', () => alex.patch(person, { role: 'admin' }));
+      await does('POST /api/v1/users/:id/disable', () => alex.post(`${person}/disable`));
+      await does('POST /api/v1/users/:id/enable', () => alex.post(`${person}/enable`));
+      const reset = await does('POST /api/v1/users/:id/reset-password', () =>
+        alex.post(`${person}/reset-password`),
+      );
+      secrets.push(JSON.parse(reset.body).temporaryPassword);
+      await does('PATCH /api/v1/household', () => alex.patch('/api/v1/household', { name: 'New' }));
+      await does('GET /api/v1/audit/verify', () => alex.get('/api/v1/audit/verify'));
+      await does('GET /api/v1/audit/export.json', () => alex.get('/api/v1/audit/export.json'));
+      await does('GET /api/v1/audit/export.csv', () => alex.get('/api/v1/audit/export.csv'));
+
+      // First-run setup needs a database that has no admin yet.
+      const fresh = await createTestDb();
+      const sqlClient = createSql(fresh.app);
+      try {
+        const db = createDb(sqlClient);
+        const token = (await announceSetup(db, 'https://house.example', () => {}))!;
+        const app = await buildApp({
+          config: loadConfig({ NODE_ENV: 'test', DB_PASSWORD: 'unused' }),
+          db,
+          setupToken: token,
+        });
+        const res = await browser(app).post('/api/v1/setup', {
+          token,
+          householdName: 'Home',
+          username: 'robin',
+          displayName: 'Robin',
+          password: NEW,
+        });
+        expect(res.statusCode).toBe(201);
+        const written = await sqlClient<{ canonical: string }[]>`SELECT canonical FROM audit_log`;
+        expect(written.length).toBeGreaterThan(0);
+        expect(written.map((r) => r.canonical).join()).not.toContain(token);
+        covered.push('POST /api/v1/setup');
+        await app.close();
+      } finally {
+        await sqlClient.end();
+        await fresh.drop();
+      }
+
+      // A new route that writes must be added here, so it cannot skip the log unnoticed.
+      expect(covered.sort()).toEqual([...new Set(routes)].sort());
+
+      const log = await t.sql<{ canonical: string }[]>`SELECT canonical FROM audit_log`;
+      const everything = log.map((r) => r.canonical).join('\n');
+      expect(secrets.filter((s) => everything.includes(s))).toEqual([]);
+    } finally {
+      await t.close();
+    }
+  });
+});

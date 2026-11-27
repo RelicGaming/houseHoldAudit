@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError, type Method } from './api.js';
+import { chainWarning } from './audit-view.js';
 import { Admin } from './pages/Admin.js';
 import { Audit } from './pages/Audit.js';
 import { Home } from './pages/Home.js';
@@ -9,7 +10,7 @@ import { SignIn } from './pages/SignIn.js';
 import { TwoFactor } from './pages/TwoFactor.js';
 import { screenFor, type User } from './screens.js';
 import { Shell } from './Shell.js';
-import { useServerStatus } from './status.js';
+import { useChainStatus, useServerStatus } from './status.js';
 import { Button, CentredPage, ErrorText } from './ui.js';
 import { usePath } from './use-path.js';
 
@@ -19,6 +20,8 @@ export function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [startError, setStartError] = useState<string | null>(null);
   const [mustEnrol, setMustEnrol] = useState(false);
+  /** Counts manual checks, so the banner updates straight after one. */
+  const [verified, setVerified] = useState(0);
   const { meta, health, error, checkedAt } = useServerStatus(user?.id);
 
   const loadUser = useCallback(async () => {
@@ -76,6 +79,7 @@ export function App() {
   };
 
   const screen = screenFor({ path, setupRequired, user, mustEnrol });
+  const chain = useChainStatus(Boolean(user) && !mustEnrol, `${path}:${verified}`);
   const timezone = meta?.timezone ?? 'Australia/Brisbane';
 
   if (screen === 'loading') {
@@ -109,9 +113,10 @@ export function App() {
       path={path}
       navigate={navigate}
       onSignOut={signOut}
+      warning={chainWarning(chain)}
     >
       {screen === 'audit' ? (
-        <Audit api={signedInApi} timezone={timezone} />
+        <Audit api={signedInApi} timezone={timezone} onVerified={() => setVerified((n) => n + 1)} />
       ) : screen === 'admin' ? (
         <Admin api={signedInApi} myId={user.id} />
       ) : screen === 'settings' ? (

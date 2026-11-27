@@ -13,6 +13,7 @@ import { centsField, dateField, idParams } from '../http/fields.js';
 import { entryQuery, entrySchema, listEntries, readEntry } from './read.js';
 import {
   checkMoneyCategory,
+  checkProjectLink,
   createEntry,
   lockForReversal,
   recordedEntry,
@@ -25,6 +26,7 @@ const details = {
   payee: z.string().trim().max(200),
   description: z.string().trim().max(1000),
   categoryId: z.uuid().nullable(),
+  projectId: z.uuid().nullable(),
 };
 
 export const entryBody = z.object({
@@ -35,6 +37,8 @@ export const entryBody = z.object({
   payee: details.payee.default(''),
   description: details.description.default(''),
   categoryId: details.categoryId.default(null),
+  /** Left out of a correction: the same project as before. */
+  projectId: details.projectId.optional(),
   paidByUserId: z.uuid().nullable().optional(),
   splits: z
     .array(z.object({ userId: z.uuid(), shareCents: centsField.nonnegative() }))
@@ -46,6 +50,7 @@ const editedFields = (row: EntryRow): Recorded => ({
   payee: row.payee,
   description: row.description,
   category_id: row.categoryId,
+  project_id: row.projectId,
 });
 
 export const entryRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }) => {
@@ -103,12 +108,19 @@ export const entryRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }
           const changes = changedFields(editedFields(current), editedFields(next));
           if (!changes) return;
           if (changes.keys.includes('category_id')) await checkMoneyCategory(tx, next.categoryId);
+          if (changes.keys.includes('project_id')) {
+            if (current.kind === 'reversal') {
+              throw new Refused(409, 'is_reversal', 'Link the entry that was reversed instead.');
+            }
+            await checkProjectLink(tx, next.projectId);
+          }
           await tx
             .update(financialEntries)
             .set({
               payee: next.payee,
               description: next.description,
               categoryId: next.categoryId,
+              projectId: next.projectId,
               updatedAt: new Date(),
               updatedBy: actor.id,
             })
@@ -178,6 +190,7 @@ export const entryRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }
               ...req.body,
               kind: original.kind === 'bill_payment' ? 'bill_payment' : req.body.kind,
               billInstanceId: original.billInstanceId,
+              projectId: req.body.projectId === undefined ? original.projectId : req.body.projectId,
               // Unless told otherwise, shared the way it was before.
               splits:
                 req.body.splits ??

@@ -39,6 +39,7 @@ export const entrySchema = z.object({
   description: z.string(),
   categoryId: z.string().nullable(),
   billInstanceId: z.string().nullable(),
+  projectId: z.string().nullable(),
   reversesEntryId: z.string().nullable(),
   replacesEntryId: z.string().nullable(),
   reversedByEntryId: z.string().nullable(),
@@ -59,6 +60,7 @@ export type EntryView = z.infer<typeof entrySchema>;
 export const entryQuery = z.object({
   accountId: z.uuid().optional(),
   categoryId: z.uuid().optional(),
+  projectId: z.uuid().optional(),
   kind: z.enum(KINDS).optional(),
   from: dateField.optional(),
   to: dateField.optional(),
@@ -75,6 +77,11 @@ type Query = z.infer<typeof entryQuery>;
 const reversal = alias(financialEntries, 'reversal');
 const replacement = alias(financialEntries, 'replacement');
 const entries = financialEntries;
+/** A reversal belongs to whatever project the entry it undoes is linked to. */
+const projectOf = sql<string | null>`CASE WHEN ${entries.reversesEntryId} IS NULL
+  THEN ${entries.projectId}
+  ELSE (SELECT o.project_id FROM financial_entries o WHERE o.id = ${entries.reversesEntryId})
+  END`;
 
 function conditions(query: Partial<Query>) {
   const like = query.q ? `%${query.q.replace(/[\\%_]/g, '\\$&')}%` : null;
@@ -83,6 +90,7 @@ function conditions(query: Partial<Query>) {
     query.accountId ? eq(entries.accountId, query.accountId) : undefined,
     query.categoryId ? eq(entries.categoryId, query.categoryId) : undefined,
     query.kind ? eq(entries.kind, query.kind) : undefined,
+    query.projectId ? sql`${projectOf} = ${query.projectId}::uuid` : undefined,
     query.from ? gte(entries.entryDate, query.from) : undefined,
     query.to ? lte(entries.entryDate, query.to) : undefined,
     like ? or(ilike(entries.payee, like), ilike(entries.description, like)) : undefined,
@@ -96,6 +104,7 @@ async function select(db: Db, where: ReturnType<typeof and>, limit: number): Pro
   const rows = await db
     .select({
       ...getTableColumns(entries),
+      projectId: projectOf,
       reversedByEntryId: reversal.id,
       replacedByEntryId: replacement.id,
     })

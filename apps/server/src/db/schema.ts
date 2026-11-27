@@ -159,6 +159,7 @@ export const financialEntries = pgTable('financial_entries', {
   description: text('description').notNull().default(''),
   categoryId: uuid('category_id'),
   billInstanceId: uuid('bill_instance_id'),
+  projectId: uuid('project_id'),
   ...stamps,
 });
 

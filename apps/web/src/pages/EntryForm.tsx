@@ -10,6 +10,8 @@ export interface Choices {
   accounts: Account[];
   categories: Category[];
   members: Member[];
+  /** Projects an expense can be for. */
+  projects: { id: string; title: string; status: string }[];
 }
 
 const amountText = (cents: number) => (Math.abs(cents) / 100).toFixed(2);
@@ -32,6 +34,9 @@ export function EntryForm(props: {
   const people = choices.members.filter(
     (m) => m.active || initial?.splits.some((s) => s.userId === m.id),
   );
+  const projects = choices.projects.filter(
+    (p) => p.status !== 'archived' || p.id === initial?.projectId,
+  );
   const categories = choices.categories.filter(
     (c) => c.appliesTo === 'money' && (!c.archived || c.id === initial?.categoryId),
   );
@@ -46,6 +51,7 @@ export function EntryForm(props: {
       description: field(form, 'description'),
       categoryId: field(form, 'categoryId'),
       paidBy: field(form, 'paidBy'),
+      ...(projects.length > 0 && { projectId: field(form, 'projectId') }),
       shares: custom
         ? Object.fromEntries(people.map((m) => [m.id, field(form, `share-${m.id}`)]))
         : null,
@@ -111,6 +117,16 @@ export function EntryForm(props: {
           </option>
         ))}
       </Select>
+      {projects.length > 0 && (
+        <Select label="For a project" name="projectId" defaultValue={initial?.projectId ?? ''}>
+          <option value="">No</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.title}
+            </option>
+          ))}
+        </Select>
+      )}
       {kind !== 'income' && (
         <fieldset className="space-y-2 sm:col-span-2">
           <label className="flex items-center gap-2 text-sm">

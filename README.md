@@ -172,6 +172,8 @@ Admins set up the **home loan** (and every rate it has had) on the Admin page. T
 
 **Projects** are household jobs and purchases, with a scope, an estimate, dates, a priority and someone driving them. Each has a **checklist** of tasks with an assignee, due date and cost that can be reordered. The owner or an admin **opens the vote**, optionally with a closing date. Voting members choose Approve, Approve with conditions, Hold or Abstain, with a reason for the middle two, and can change their vote while it is open. Under the unanimous rule it passes once everyone has voted and nobody holds; a Hold keeps it open to be talked through, and the owner can withdraw it. Past the closing date non-voters count as abstaining and an unpassed vote is not approved (settled just after midnight). If the estimate of an open or approved project moves past the household's re-vote threshold from the figure voted on, a new round starts and old votes show as stale. Projects move from draft through voting to under way, completed and archived; they are never deleted, and an archived one cannot be changed.
 
+An expense can be marked **for a project**, when it is added or afterwards. The project shows what has actually been spent, less refunds and reversals, against its estimate.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

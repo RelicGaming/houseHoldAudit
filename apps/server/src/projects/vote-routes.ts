@@ -12,7 +12,7 @@ import { projects, votes } from '../db/schema.js';
 import { errorBody, Refused, refusals, refuse } from '../http/errors.js';
 import { dateField, idParams } from '../http/fields.js';
 import { lockProject } from './lock.js';
-import { projectSchema, toProject, type ProjectRow } from './view.js';
+import { projectSchema, viewProject, type ProjectRow } from './view.js';
 import { eligibleVoters, evaluate, finishRound, hasClosed, startRound } from './voting.js';
 
 function checkDrives(project: ProjectRow, actor: SignedInUser) {
@@ -122,7 +122,7 @@ export const voteRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
           });
           return next;
         });
-        return { project: toProject(row) };
+        return { project: await viewProject(db, row) };
       } catch (err) {
         return refuse(err, reply);
       }
@@ -146,7 +146,7 @@ export const voteRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
             summary: `${actor.displayName} withdrew "${current.title}" from the vote`,
           });
         });
-        return { project: toProject(row) };
+        return { project: await viewProject(db, row) };
       } catch (err) {
         return refuse(err, reply);
       }
@@ -238,7 +238,7 @@ export const voteRoutes: FastifyPluginAsyncZod<{ db: Db; config: AppConfig }> = 
           });
           return evaluate(tx, record, project, actor.id);
         });
-        return { project: toProject(row) };
+        return { project: await viewProject(db, row) };
       } catch (err) {
         return refuse(err, reply);
       }

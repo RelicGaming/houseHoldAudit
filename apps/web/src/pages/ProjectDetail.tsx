@@ -7,6 +7,7 @@ import { Button, Card, ErrorText } from '../ui.js';
 import { useAction, useLoad } from '../use-load.js';
 import { Notes } from './Notes.js';
 import { ProjectForm } from './ProjectForm.js';
+import { Spending } from './Spending.js';
 import type { ProjectContext } from './Projects.js';
 import { Tasks } from './Tasks.js';
 import { Voting } from './Voting.js';
@@ -94,6 +95,8 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
           </div>
         )}
       </Card>
+
+      <Spending context={context} project={project} />
 
       <Voting context={context} project={project} onChange={reload} />
 

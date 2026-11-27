@@ -22,6 +22,7 @@ import {
   entrySplits,
   financialEntries,
   household,
+  projects,
   users,
 } from '../db/schema.js';
 import { Refused } from '../http/errors.js';
@@ -45,6 +46,8 @@ export interface EntryInput {
   splits?: Share[];
   /** The bill this pays. */
   billInstanceId?: string | null;
+  /** The project it was for. */
+  projectId?: string | null;
 }
 
 const SPLIT_KINDS = new Set(['expense', 'bill_payment', 'refund']);
@@ -67,6 +70,14 @@ export async function checkMoneyCategory(tx: Tx, categoryId: string | null) {
   const [category] = await tx.select().from(categories).where(eq(categories.id, categoryId));
   if (!category || category.appliesTo !== 'money' || category.archivedAt) {
     throw new Refused(400, 'unknown_category', 'Choose a money category that is in use.');
+  }
+}
+
+export async function checkProjectLink(tx: Tx, projectId: string | null | undefined) {
+  if (!projectId) return;
+  const [project] = await tx.select().from(projects).where(eq(projects.id, projectId));
+  if (!project || project.status === 'archived') {
+    throw new Refused(400, 'unknown_project', 'Choose a project that is not archived.');
   }
 }
 
@@ -154,6 +165,7 @@ export const recordedEntry = (row: EntryRow, splits: Share[]): Recorded => ({
   description: row.description,
   category_id: row.categoryId,
   bill_instance_id: row.billInstanceId,
+  project_id: row.projectId,
   splits: splits
     .map((s) => ({ user_id: s.userId, share_cents: s.shareCents }))
     .sort((a, b) => a.user_id.localeCompare(b.user_id)) as JsonValue,
@@ -187,6 +199,10 @@ export async function createEntry(
   if (input.categoryId !== replacing?.original.categoryId) {
     await checkMoneyCategory(tx, input.categoryId);
   }
+  // A correction may keep a project that has been archived since.
+  if (input.projectId !== replacing?.original.projectId) {
+    await checkProjectLink(tx, input.projectId);
+  }
   const paidByUserId = await payerFor(tx, account, input.paidByUserId);
   const splits = await splitsFor(tx, input);
   const row = await insert(
@@ -202,6 +218,7 @@ export async function createEntry(
       description: input.description,
       categoryId: input.categoryId,
       billInstanceId: input.billInstanceId,
+      projectId: input.projectId,
       createdBy: actor.id,
       updatedBy: actor.id,
     },

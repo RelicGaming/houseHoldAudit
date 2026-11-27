@@ -1,6 +1,6 @@
 /** What the project screens work out, kept apart from the markup. */
 import type { ProjectStatus } from '@hha/shared';
-import { parseMoneyInput } from '@hha/shared';
+import { formatCents, parseMoneyInput } from '@hha/shared';
 
 export interface Project {
   id: string;
@@ -14,6 +14,7 @@ export interface Project {
   priority: 'low' | 'normal' | 'high';
   ownerUserId: string;
   votingRound: number;
+  actualCostCents: number;
   voteClosesAt: string | null;
   decidedAt: string | null;
 }
@@ -90,4 +91,15 @@ export function projectRequest(typed: ProjectForm): {
       ownerUserId: typed.ownerUserId,
     },
   };
+}
+
+export function costText(actualCents: number, estimateCents: number | null): string {
+  const of = estimateCents === null ? '' : ` of ${formatCents(estimateCents)} estimated`;
+  if (actualCents === 0) return `Nothing spent yet${of}.`;
+  const spent = `${formatCents(actualCents)} spent`;
+  if (estimateCents === null) return `${spent}. There is no estimate to compare.`;
+  const left = estimateCents - actualCents;
+  const rest =
+    left === 0 ? 'on the estimate' : `${formatCents(Math.abs(left))} ${left > 0 ? 'left' : 'over'}`;
+  return `${spent}${of} · ${rest}`;
 }

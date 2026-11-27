@@ -11,7 +11,15 @@ import { Refused, refusals, refuse } from '../http/errors.js';
 import { centsField, dateField, idParams } from '../http/fields.js';
 import { checkNotArchived, lockProject } from './lock.js';
 import { hasClosed, startRound } from './voting.js';
-import { priority, projectSchema, recordedProject, toProject, type ProjectRow } from './view.js';
+import {
+  actualCosts,
+  priority,
+  projectSchema,
+  recordedProject,
+  toProject,
+  viewProject,
+  type ProjectRow,
+} from './view.js';
 
 const editable = {
   title: z.string().trim().min(1).max(200),
@@ -79,7 +87,8 @@ export const projectRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
     { schema: { response: { 200: z.object({ projects: z.array(projectSchema) }) } } },
     async () => {
       const rows = await db.select().from(projects).orderBy(desc(projects.id));
-      return { projects: rows.map(toProject) };
+      const costs = await actualCosts(db);
+      return { projects: rows.map((row) => toProject(row, costs.get(row.id) ?? 0)) };
     },
   );
 
@@ -89,7 +98,7 @@ export const projectRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
     async (req, reply) => {
       const [row] = await db.select().from(projects).where(eq(projects.id, req.params.id));
       if (!row) return reply.code(404).send({ error: 'not_found', message: 'No such project.' });
-      return { project: toProject(row) };
+      return { project: await viewProject(db, row) };
     },
   );
 
@@ -133,7 +142,7 @@ export const projectRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
           });
           return created!;
         });
-        return reply.code(201).send({ project: toProject(row) });
+        return reply.code(201).send({ project: await viewProject(db, row) });
       } catch (err) {
         return refuse(err, reply);
       }
@@ -173,7 +182,7 @@ export const projectRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
           });
           return revoteIfMaterial(tx, record, next, actor.id);
         });
-        return { project: toProject(row) };
+        return { project: await viewProject(db, row) };
       } catch (err) {
         return refuse(err, reply);
       }
@@ -222,7 +231,7 @@ export const projectRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
           });
           return next;
         });
-        return { project: toProject(row) };
+        return { project: await viewProject(db, row) };
       } catch (err) {
         return refuse(err, reply);
       }

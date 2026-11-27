@@ -11,6 +11,7 @@ export interface Entry {
   payee: string;
   description: string;
   categoryId: string | null;
+  projectId: string | null;
   reversesEntryId: string | null;
   replacesEntryId: string | null;
   reversedByEntryId: string | null;
@@ -46,6 +47,8 @@ export interface EntryForm {
   paidBy: string;
   /** Typed amounts by person, or null for the household's usual split. */
   shares: Record<string, string> | null;
+  /** Left out when there are no projects to choose from. */
+  projectId?: string;
 }
 
 /** An amount that has to be above zero, in cents; null otherwise. */
@@ -94,6 +97,7 @@ export function entryRequest(typed: EntryForm): {
       payee: typed.payee.trim(),
       description: typed.description.trim(),
       categoryId: typed.categoryId || null,
+      ...(typed.projectId !== undefined && { projectId: typed.projectId || null }),
       ...(typed.paidBy && { paidByUserId: typed.paidBy === 'joint' ? null : typed.paidBy }),
       ...(splits && { splits }),
     },

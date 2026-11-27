@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { createApi } from '../api.js';
 import { bpsToPercent, percentToBps, sharesProblem } from '../forms.js';
 import { Accounts, Categories } from './AccountsAdmin.js';
+import { ChannelsAdmin } from './ChannelsAdmin.js';
 import { Loans } from './LoansAdmin.js';
 import { Button, Card, ErrorText, Field, selectStyle } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
@@ -285,6 +286,7 @@ export function Admin({ api, myId, timezone }: { api: Api; myId: string; timezon
       <Accounts api={api} people={people} onChange={accountsChanged} />
       <Loans api={api} version={accountsVersion} />
       <Categories api={api} />
+      <ChannelsAdmin api={api} people={people} />
     </div>
   );
 }

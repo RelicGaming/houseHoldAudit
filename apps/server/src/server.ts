@@ -3,7 +3,9 @@ import { createChainMonitor } from './audit/chain-monitor.js';
 import { announceSetup } from './auth/setup.js';
 import { runBillSchedule } from './bills/schedule.js';
 import { loadConfig } from './config.js';
-import { startJobs } from './jobs.js';
+import { repeatEvery, startJobs } from './jobs.js';
+import { createSecretBox } from './crypto/secret-box.js';
+import { sendPending } from './notifications/send.js';
 import { notifyBills } from './notifications/bills.js';
 import { closeVotes } from './projects/voting.js';
 import { createDb, createSql } from './db/client.js';
@@ -18,9 +20,11 @@ async function main() {
   const app = await buildApp({ config, db, setupToken, monitor });
 
   let stopJobs = () => {};
+  let stopSending = () => {};
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
     stopJobs();
+    stopSending();
     await app.close();
     await sql.end({ timeout: 5 });
     process.exit(0);
@@ -40,6 +44,14 @@ async function main() {
     notifyBills: (today) => notifyBills(db, today),
     log: app.log,
   });
+  if (config.APP_ENCRYPTION_KEY) {
+    const box = createSecretBox(config.APP_ENCRYPTION_KEY);
+    stopSending = repeatEvery(
+      () => sendPending(db, box, config.APP_BASE_URL),
+      15_000,
+      (err) => app.log.error({ err }, 'sending notifications failed'),
+    );
+  }
 }
 
 main().catch((err: unknown) => {

@@ -61,3 +61,22 @@ export function startJobs(deps: JobDeps): () => void {
     stopDaily();
   };
 }
+
+/** Runs `task` every `ms`, skipping a turn while the last one is still going. */
+export function repeatEvery(
+  task: () => Promise<unknown>,
+  ms: number,
+  onError: (err: unknown) => void,
+): () => void {
+  let busy = false;
+  const timer = setInterval(() => {
+    if (busy) return;
+    busy = true;
+    task()
+      .catch(onError)
+      .finally(() => {
+        busy = false;
+      });
+  }, ms);
+  return () => clearInterval(timer);
+}

@@ -174,6 +174,30 @@ The app verifies the audit chain at `CHAIN_CHECK_TIME` (03:30) and adds bill dat
 
   They then sign in with their password and set two-factor up again. A forgotten *password* still needs another admin, so giving two people the admin role is worth doing.
 
+## Notifications
+
+Everyone has a bell in the app. To push to phones as well, an admin adds a channel under **Admin → Notification channels**, for the whole household or for one person, and presses **Send test**.
+
+- **ntfy:** the server address (for example `https://ntfy.sh` or your own) and a topic, plus an access token if the server asks for one. On a public server anyone who knows the topic can read it, so make it long and random.
+- **Home Assistant:** in Home Assistant, create an automation with a **Webhook** trigger, then give the app your Home Assistant address and that webhook ID. The message arrives as `trigger.json` with `title`, `message`, `url` and `event`, for example:
+
+  ```yaml
+  triggers:
+    - trigger: webhook
+      webhook_id: house-hold-audit-CHANGE-ME
+      allowed_methods: [POST]
+      local_only: true
+  actions:
+    - action: notify.notify
+      data:
+        title: '{{ trigger.json.title }}'
+        message: '{{ trigger.json.message }}'
+        data:
+          url: '{{ trigger.json.url }}'
+  ```
+
+Each person chooses what reaches them, and where, under **Settings → Notifications**. A push that fails is retried for about two and a half hours. Links in a push use `APP_BASE_URL`. Channels need `APP_ENCRYPTION_KEY`, which encrypts their settings.
+
 ## Money
 
 **Accounts** (everyday, offset, home loan, savings, credit card, or someone's own outside account) and **categories** are managed by admins on the Admin page. They are archived, never deleted, and an account's type cannot be changed. The usual household categories come with the app; because they arrive with the database schema, they have no audit entry of their own.

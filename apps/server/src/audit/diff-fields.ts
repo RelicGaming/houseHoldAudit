@@ -116,6 +116,18 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'removed',
   ],
   task_order: ['task_ids'],
+  // Never the topic, token or webhook id.
+  notification_channel: ['type', 'name', 'user_id', 'enabled', 'target'],
+  // One field per event, each saying where that person gets it.
+  notification_prefs: [
+    'vote_needed',
+    'vote_decided',
+    'bill_due',
+    'bill_overdue',
+    'note_question',
+    'note_change_request',
+    'chain_verify_failed',
+  ],
   // Downloads and checks of the log itself.
   audit: [
     'format',

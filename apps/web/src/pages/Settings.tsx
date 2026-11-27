@@ -5,6 +5,7 @@ import { describeDevice } from '../devices.js';
 import { newPasswordProblem } from '../forms.js';
 import { Button, Card, ErrorText, Field } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
+import { NotificationPrefs } from './NotificationPrefs.js';
 import { TwoFactor } from './TwoFactor.js';
 
 type Api = ReturnType<typeof createApi>;
@@ -131,6 +132,7 @@ export function Settings(props: {
       <TwoFactor api={api} enabled={props.totpEnabled} onChange={props.onChange} />
       <Password api={api} />
       <Devices api={api} timezone={timezone} />
+      <NotificationPrefs api={api} />
     </div>
   );
 }

@@ -314,3 +314,14 @@ export const projectTasks = pgTable('project_tasks', {
   removedAt: ts('removed_at'),
   ...stamps,
 });
+
+export const votes = pgTable('votes', {
+  id: id(),
+  projectId: uuid('project_id').notNull(),
+  votingRound: integer('voting_round').notNull(),
+  userId: uuid('user_id').notNull(),
+  choice: text('choice').notNull(),
+  rationale: text('rationale'),
+  castAt: ts('cast_at').notNull().defaultNow(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});

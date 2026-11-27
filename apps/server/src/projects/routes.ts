@@ -2,13 +2,15 @@
 import { desc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { manualMoves, PROJECT_STATUSES, type ProjectStatus } from '@hha/shared';
+import { isMaterialChange, manualMoves, PROJECT_STATUSES, type ProjectStatus } from '@hha/shared';
 import { changedFields } from '../audit/changes.js';
 import type { Db, Tx } from '../db/client.js';
-import { recordedTransaction } from '../db/ledger-tx.js';
-import { categories, projects, users } from '../db/schema.js';
+import { recordedTransaction, type Recorder } from '../db/ledger-tx.js';
+import { categories, household, projects, users } from '../db/schema.js';
 import { Refused, refusals, refuse } from '../http/errors.js';
 import { centsField, dateField, idParams } from '../http/fields.js';
+import { checkNotArchived, lockProject } from './lock.js';
+import { hasClosed, startRound } from './voting.js';
 import { priority, projectSchema, recordedProject, toProject, type ProjectRow } from './view.js';
 
 const editable = {
@@ -22,17 +24,33 @@ const editable = {
   ownerUserId: z.uuid(),
 };
 
-/** Locks a project so two people changing it take turns. */
-export async function lockProject(tx: Tx, id: string): Promise<ProjectRow> {
-  const [row] = await tx.select().from(projects).where(eq(projects.id, id)).for('no key update');
-  if (!row) throw new Refused(404, 'not_found', 'No such project.');
-  return row;
-}
-
-export function checkNotArchived(project: ProjectRow) {
-  if (project.status === 'archived') {
-    throw new Refused(409, 'archived', 'That project is archived.');
+/** A big enough change of estimate puts an open or approved project to the vote again. */
+async function revoteIfMaterial(
+  tx: Tx,
+  record: Recorder,
+  project: ProjectRow,
+  userId: string,
+): Promise<ProjectRow> {
+  if (project.status !== 'open' && project.status !== 'approved') return project;
+  const [home] = await tx.select().from(household);
+  if (
+    !home!.revoteEnabled ||
+    !isMaterialChange(project.votedEstimateCents, project.estimatedCostCents, home!.revoteChangeBps)
+  ) {
+    return project;
   }
+  const closesAt = hasClosed(project) ? null : project.voteClosesAt;
+  const next = await startRound(tx, project, closesAt, userId);
+  record({
+    entity: { type: 'project', id: project.id },
+    action: 'project.round_reset',
+    summary: `The estimate for "${project.title}" changed enough to vote again`,
+    diff: {
+      before: { status: project.status, voting_round: project.votingRound },
+      after: { status: next.status, voting_round: next.votingRound },
+    },
+  });
+  return next;
 }
 
 async function checkProject(tx: Tx, next: ProjectRow, previous?: ProjectRow) {
@@ -153,7 +171,7 @@ export const projectRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
             summary: `${actor.displayName} changed the project "${next.title}"`,
             diff: changes.diff,
           });
-          return next;
+          return revoteIfMaterial(tx, record, next, actor.id);
         });
         return { project: toProject(row) };
       } catch (err) {

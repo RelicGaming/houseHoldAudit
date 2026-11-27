@@ -44,6 +44,20 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'category_id',
     'splits',
   ],
+  mortgage_entry: [
+    'entry_date',
+    'account_id',
+    'amount_cents',
+    'kind',
+    'transfer_group_id',
+    'principal_cents',
+    'interest_cents',
+    'paid_by_user_id',
+    'financial_entry_id',
+    'reverses_entry_id',
+    'replaces_entry_id',
+    'description',
+  ],
   // Downloads and checks of the log itself.
   audit: [
     'format',

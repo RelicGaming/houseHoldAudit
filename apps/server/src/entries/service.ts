@@ -24,6 +24,7 @@ import {
   users,
 } from '../db/schema.js';
 import { Refused } from '../http/errors.js';
+import { bridgeEntry } from '../mortgage/service.js';
 
 export type EntryRow = typeof financialEntries.$inferSelect;
 export type AccountRow = typeof accounts.$inferSelect;
@@ -55,7 +56,6 @@ async function lockAccount(tx: Tx, accountId: string, keeping?: string): Promise
   if (!account) throw wrong('No such account.');
   if (account.archivedAt && account.id !== keeping) throw wrong('That account is archived.');
   if (account.type === 'loan') throw wrong('Loan movements go on the Mortgage page.');
-  if (account.type === 'offset') throw wrong('Offset spending is not supported yet.');
   return account;
 }
 
@@ -68,6 +68,14 @@ export async function checkMoneyCategory(tx: Tx, categoryId: string | null) {
 }
 
 async function payerFor(tx: Tx, account: AccountRow, asked: string | null | undefined) {
+  if (account.type === 'offset') {
+    if (!asked) return null;
+    throw new Refused(
+      400,
+      'no_payer_here',
+      'The offset is the household’s money. Record someone’s money as an offset deposit.',
+    );
+  }
   const payer = asked === undefined ? account.ownerUserId : asked;
   if (!payer) {
     if (account.type === 'personal_external') {
@@ -203,6 +211,7 @@ export async function createEntry(
       : `${actor.displayName} added ${row.kind.replace('_', ' ')} ${describe(row)}`,
     diff: { before: replacing?.before ?? null, after: recordedEntry(row, splits) },
   });
+  await bridgeEntry(tx, record, actor, row, account.type);
   return row;
 }
 
@@ -258,5 +267,6 @@ export async function reverseEntry(
     summary: `${actor.displayName} reversed ${describe(original)}`,
     diff: { before: null, after: recordedEntry(row, splits) },
   });
+  await bridgeEntry(tx, record, actor, row, null);
   return row;
 }

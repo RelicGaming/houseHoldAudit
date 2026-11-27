@@ -25,6 +25,7 @@ import { setupRoutes } from './auth/setup-routes.js';
 import { billRoutes } from './bills/routes.js';
 import { categoryRoutes } from './categories/routes.js';
 import { entryRoutes } from './entries/routes.js';
+import { dashboardRoutes } from './dashboard/routes.js';
 import { contributionRoutes } from './contributions/routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
@@ -227,6 +228,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(projectRoutes, { db });
   await app.register(taskRoutes, { db });
   await app.register(voteRoutes, { db, config });
+  await app.register(dashboardRoutes, { db, config, monitor });
 
   const webDist = findWebDist(config);
   if (webDist) {

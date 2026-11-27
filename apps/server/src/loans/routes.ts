@@ -84,7 +84,7 @@ const summarySchema = z.object({
 });
 
 /** Loan, offset, and the interest-bearing difference (net = loan − offset). */
-async function mortgageSummary(db: Db, today: string) {
+export async function mortgageSummary(db: Db, today: string) {
   const rows = await db
     .select({
       account: accounts,

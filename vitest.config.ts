@@ -24,7 +24,7 @@ export default defineConfig({
       // The shared package is pure logic and the audit chain lives there, so it is held higher.
       thresholds: {
         statements: 95,
-        branches: 90,
+        branches: 91,
         functions: 97,
         lines: 97,
         'packages/shared/src/**': { statements: 92, branches: 85, functions: 100, lines: 96 },

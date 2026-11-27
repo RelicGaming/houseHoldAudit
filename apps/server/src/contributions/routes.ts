@@ -23,7 +23,7 @@ interface Total {
   share: string;
 }
 
-async function contributions(db: Db, from: string | null, to: string | null) {
+export async function contributions(db: Db, from: string | null, to: string | null) {
   const totals = (await db.execute(sql`
     SELECT user_id,
            sum(paid_cents)::text AS paid,

@@ -28,7 +28,7 @@ export function App() {
   const [mustEnrol, setMustEnrol] = useState(false);
   /** Counts manual checks, so the banner updates straight after one. */
   const [verified, setVerified] = useState(0);
-  const { meta, health, error, checkedAt } = useServerStatus(user?.id);
+  const { meta, health, error } = useServerStatus(user?.id);
 
   const loadUser = useCallback(async () => {
     try {
@@ -149,11 +149,12 @@ export function App() {
         />
       ) : (
         <Home
+          api={signedInApi}
           name={user.displayName}
           timezone={timezone}
           health={health}
           error={error}
-          checkedAt={checkedAt}
+          navigate={navigate}
         />
       )}
     </Shell>

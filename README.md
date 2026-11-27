@@ -2,7 +2,7 @@
 
 A self-hosted web app for a house owned by three people. It tracks bills and expenses, the mortgage and offset account, and household projects with proposals, votes and threaded notes. Every action is written to a **hash-chained, append-only audit log** that any member can download and check offline.
 
-> **Status: Slice 1 complete.** Sign-in, people, two-factor and the audit log with its verifiers work. Bills, money and projects arrive in later slices (see [Roadmap](#roadmap)).
+> **Status: Slices 1–4 complete.** Sign-in, money, mortgage, bills, projects and voting, the home dashboard, notifications and the audit log with its verifiers work. See [Roadmap](#roadmap) for what is left.
 
 ## What's in the box
 
@@ -11,7 +11,7 @@ A self-hosted web app for a house owned by three people. It tracks bills and exp
 | `apps/server` | Node 24 + Fastify 5 API, Drizzle ORM, hand-written SQL migrations |
 | `apps/web` | React 19 + Vite + Tailwind web app (phone and desktop) |
 | `packages/shared` | Code used everywhere: money (integer cents, AUD), `DD/MM/YYYY` dates in Brisbane time, equal-thirds splits, and the audit log's canonical JSON + SHA-256 hashing |
-| `docker-compose.yml` | `db` (PostgreSQL 18), one-shot `migrate`, `app`, optional nightly `backup` |
+| `docker-compose.yml` | `db` (PostgreSQL 18), one-shot `migrate`, `app`, nightly `backup` |
 
 ## Quick start (Docker)
 
@@ -67,39 +67,79 @@ Real households use the first-run setup instead: while there is no admin, the ap
 
 ## Backups
 
-Start the nightly backup (default 03:00 Brisbane time, keeps 30 days):
-
-```bash
-docker compose --profile backup up -d
-```
+The `backup` service runs with everything else. Every night (`BACKUP_TIME`, default 03:00 Brisbane time) it dumps the database into the `hha_backups` volume, keeping `BACKUP_KEEP_DAYS` (30) days, and copies new receipt files to `uploads/` in the same volume.
 
 Take one right now:
 
 ```bash
-docker compose --profile backup run --rm backup now
+docker compose run --rm backup now
 ```
 
-Dumps go to the `hha_backups` volume, and receipt files are copied to `uploads/` in the same volume (each once; they never change). Copy that volume off the machine regularly: a backup on the same disk does not survive the disk.
-
-Restore (stop the app, restore the database and the receipts, start it again):
+**A backup on the same disk does not survive the disk.** Copy the volume to another machine regularly, for example into a folder that you then sync or copy off:
 
 ```bash
-docker compose stop app
+docker run --rm -v householdaudit_hha_backups:/backups:ro -v "$PWD/hha-backups:/out:Z" postgres:18-alpine sh -c 'cp -a /backups/. /out/'
 ```
 
+Keep your `.env` file safe too, separately: without its `APP_ENCRYPTION_KEY`, everyone's two-factor sign-in and the notification channels have to be set up again.
+
+### Restore
+
+Restoring **replaces everything** in the database with the backup. It happens in one go: if it fails, nothing changes.
+
+Stop the app and the nightly backup:
+
 ```bash
-docker compose exec -T db pg_restore --clean --if-exists --no-owner -U postgres -d household < household_YYYY-MM-DD_HHMM.dump
+docker compose stop app backup
 ```
+
+Restore the database (list the backups with `docker compose run --rm --no-deps --entrypoint ls backup /backups`):
+
+```bash
+docker compose run --rm --no-deps backup restore /backups/household_YYYY-MM-DD_HHMM.dump
+```
+
+Put the receipts back:
 
 ```bash
 docker run --rm -v householdaudit_hha_backups:/backups:ro -v householdaudit_hha_uploads:/uploads postgres:18-alpine sh -c 'cp -a /backups/uploads/. /uploads/ && chown -R 1000:1000 /uploads'
 ```
 
+Start everything again:
+
 ```bash
-docker compose start app
+docker compose up -d
 ```
 
-After a restore, download the audit log and check it against the newest download anyone in the household holds (`--previous`, or drop both on the offline verifier). A restore that rolled history back shows up there.
+### Restore onto a new machine
+
+With the code, your `.env` and your copied `hha-backups` folder in place, start only the database and create (not start) the app, so that Compose makes its volumes:
+
+```bash
+docker compose up -d --wait db
+```
+
+```bash
+docker compose create app
+```
+
+```bash
+docker compose run --rm --no-deps -v "$PWD/hha-backups:/offsite:ro,Z" backup restore /offsite/household_YYYY-MM-DD_HHMM.dump
+```
+
+```bash
+docker run --rm -v "$PWD/hha-backups:/offsite:ro,Z" -v householdaudit_hha_uploads:/uploads postgres:18-alpine sh -c 'cp -a /offsite/uploads/. /uploads/ && chown -R 1000:1000 /uploads'
+```
+
+```bash
+docker compose up -d
+```
+
+### After any restore
+
+Download the audit log and check it against the newest download anyone in the household holds (`--previous`, or drop both on the offline verifier). A restore that rolled history back shows up there.
+
+`tools/restore-drill.sh` does all of this on a throwaway stack and checks the result; CI runs it on every change.
 
 ## Upgrading
 
@@ -259,8 +299,9 @@ Exit codes: 0 passed, 1 failed, 2 could not check. A filtered download checks ea
 ## Roadmap
 
 1. ~~Architecture and data model~~
-2. Skeleton and Docker
-3. Slice 1: sign-in, users, 2FA, audit log screens, JSON/CSV export and offline verification
-4. **Slice 2** ← next: bills, expenses, mortgage and offset ledgers, receipts, who-owes-whom
-5. Slice 3: projects, voting rounds, threaded notes
-6. Slice 4: dashboard, phone polish, notifications (in-app, ntfy, Home Assistant)
+2. ~~Skeleton and Docker~~
+3. ~~Slice 1: sign-in, users, 2FA, audit log screens, JSON/CSV export and offline verification~~
+4. ~~Slice 2: bills, expenses, mortgage and offset ledgers, receipts, who-owes-whom~~
+5. ~~Slice 3: projects, voting rounds, threaded notes~~
+6. ~~Slice 4: dashboard, phone layout, installable app, notifications (in-app, ntfy, Home Assistant), accessibility, backups~~
+7. Later: signed checkpoints, bank CSV import, single sign-on, an Unraid template, budget and tax reports

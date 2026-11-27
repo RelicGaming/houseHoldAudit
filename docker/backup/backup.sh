@@ -2,7 +2,11 @@
 # Nightly backup. Sleeps until BACKUP_TIME (HH:MM, container TZ), dumps the database in
 # pg_dump custom format to /backups, deletes dumps older than BACKUP_KEEP_DAYS, and copies
 # new receipt files to /backups/uploads. Receipts never change and are never deleted, so each
-# is copied once and kept. Restore steps are in the README.
+# is copied once and kept.
+#
+#   backup.sh                 run every night
+#   backup.sh now             back up once
+#   backup.sh restore FILE    replace the database with FILE (see the README)
 set -eu
 
 BACKUP_TIME="${BACKUP_TIME:-03:00}"
@@ -56,10 +60,47 @@ run_backup() {
   copy_uploads || return 1
 }
 
-if [ "${1:-}" = "now" ]; then
-  run_backup
-  exit 0
-fi
+# Replaces everything in the database with the dump, as its owner, in one transaction: if any
+# part fails, the database is left as it was.
+#
+# The public schema is emptied first, so the same steps work on a new database and over an old
+# one. Everything restored belongs to hha_owner, which the migrate and backup containers sign
+# in as; the extension is created fresh rather than taken from the dump.
+run_restore() {
+  file="$1"
+  [ -r "$file" ] || { echo "restore: no such backup: $file" >&2; exit 2; }
+  work="$(mktemp -d)"
+  pg_restore --list "$file" | grep -vE ' (EXTENSION|SCHEMA) - | COMMENT - EXTENSION ' > "$work/list"
+  pg_restore --no-owner --use-list="$work/list" --file="$work/restore.sql" "$file"
+  cat > "$work/empty.sql" <<'SQL'
+SET client_min_messages = warning;
+DROP SCHEMA IF EXISTS public CASCADE;
+CREATE SCHEMA public AUTHORIZATION CURRENT_USER;
+GRANT USAGE ON SCHEMA public TO hha_app;
+CREATE EXTENSION citext;
+SQL
+  echo "restore: loading $file"
+  psql --quiet --no-psqlrc --set=ON_ERROR_STOP=1 --single-transaction --output=/dev/null \
+    --file="$work/empty.sql" --file="$work/restore.sql"
+  rm -rf "$work"
+  echo "restore: done"
+}
+
+case "${1:-}" in
+  "") ;;
+  now)
+    run_backup
+    exit 0
+    ;;
+  restore)
+    run_restore "${2:?restore needs the backup file}"
+    exit 0
+    ;;
+  *)
+    echo "backup: unknown command \"$1\" (now, or restore FILE)" >&2
+    exit 2
+    ;;
+esac
 
 while true; do
   now=$(date +%s)

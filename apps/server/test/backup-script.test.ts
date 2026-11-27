@@ -52,8 +52,9 @@ describe('the nightly backup', () => {
   };
   const copyOf = (name: string) =>
     join(backups, 'uploads', name.slice(0, 2), name.slice(2, 4), name);
-  const run = () =>
-    spawnSync('sh', [script, 'now'], {
+  const run = (...args: string[]) =>
+    spawnSync('sh', [script, ...(args.length ? args : ['now'])], {
+      timeout: 5000,
       env: {
         PATH: `${bin}:${process.env.PATH}`,
         BACKUP_DIR: backups,
@@ -120,5 +121,17 @@ describe('the nightly backup', () => {
     chmodSync(receipt('aabbccdd'), 0);
     expect(run().status).not.toBe(0);
     expect(existsSync(copyOf('aabbccdd'))).toBe(false);
+  });
+
+  it('refuses a command it does not know, rather than waiting until tonight', () => {
+    const result = run('restroe');
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/unknown command "restroe"/);
+  });
+
+  it('refuses to restore from a file that is not there, touching nothing', () => {
+    const result = run('restore', join(backups, 'missing.dump'));
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/no such backup/);
   });
 });

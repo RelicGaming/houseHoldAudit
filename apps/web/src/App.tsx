@@ -4,6 +4,7 @@ import { chainWarning } from './audit-view.js';
 import { Admin } from './pages/Admin.js';
 import { Audit } from './pages/Audit.js';
 import { Home } from './pages/Home.js';
+import { Money } from './pages/Money.js';
 import { Settings } from './pages/Settings.js';
 import { Setup } from './pages/Setup.js';
 import { SignIn } from './pages/SignIn.js';
@@ -117,6 +118,8 @@ export function App() {
     >
       {screen === 'audit' ? (
         <Audit api={signedInApi} timezone={timezone} onVerified={() => setVerified((n) => n + 1)} />
+      ) : screen === 'money' ? (
+        <Money api={signedInApi} timezone={timezone} />
       ) : screen === 'admin' ? (
         <Admin api={signedInApi} myId={user.id} />
       ) : screen === 'settings' ? (

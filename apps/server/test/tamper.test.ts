@@ -262,6 +262,27 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         }),
       );
 
+      const entryBody = {
+        entryDate: '2026-11-10',
+        accountId,
+        kind: 'expense',
+        amountCents: 9000,
+        payee: 'Shop',
+      };
+      const entry = await does('POST /api/v1/entries', () =>
+        alex.post('/api/v1/entries', entryBody),
+      );
+      const entryId: string = JSON.parse(entry.body).entry.id;
+      await does('PATCH /api/v1/entries/:id', () =>
+        alex.patch(`/api/v1/entries/${entryId}`, { description: 'Paint' }),
+      );
+      const corrected = await does('POST /api/v1/entries/:id/correct', () =>
+        alex.post(`/api/v1/entries/${entryId}/correct`, { ...entryBody, amountCents: 9500 }),
+      );
+      await does('POST /api/v1/entries/:id/reverse', () =>
+        alex.post(`/api/v1/entries/${JSON.parse(corrected.body).entry.id}/reverse`, {}),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

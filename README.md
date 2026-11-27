@@ -154,6 +154,8 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 
 **Accounts** (everyday, offset, home loan, savings, credit card, or someone's own outside account) and **categories** are managed by admins on the Admin page. They are archived, never deleted, and an account's type cannot be changed. The usual household categories come with the app; because they arrive with the database schema, they have no audit entry of their own.
 
+The **Money** page is the ledger of expenses, refunds and income. Each cost is split between the household (equal thirds, or the shares set on the Admin page, or your own for one entry). The amount, date, account and payer of an entry can never be changed or deleted: **Reverse** adds the opposite entry, and **Correct** reverses it and adds the right one. Only the payee, description and category can be edited. The database enforces this, not just the app.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

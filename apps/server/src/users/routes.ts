@@ -106,6 +106,32 @@ export const userRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db })
     },
   );
 
+  // Everyone may see who is in the household: entries say who paid and who shares.
+  app.get(
+    '/api/v1/members',
+    {
+      schema: {
+        response: {
+          200: z.object({
+            members: z.array(
+              z.object({ id: z.string(), displayName: z.string(), active: z.boolean() }),
+            ),
+          }),
+        },
+      },
+    },
+    async () => {
+      const rows = await db.select().from(users).orderBy(asc(users.id));
+      return {
+        members: rows.map((u) => ({
+          id: u.id,
+          displayName: u.displayName,
+          active: u.status === 'active',
+        })),
+      };
+    },
+  );
+
   app.post(
     '/api/v1/users',
     {

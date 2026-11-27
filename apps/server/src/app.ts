@@ -22,6 +22,7 @@ import { createAuthHelpers } from './auth/route-helpers.js';
 import { totpRoutes } from './auth/totp-routes.js';
 import { setupRoutes } from './auth/setup-routes.js';
 import { categoryRoutes } from './categories/routes.js';
+import { entryRoutes } from './entries/routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
 import { householdRoutes } from './household/routes.js';
@@ -205,6 +206,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(auditRoutes, { db, monitor });
   await app.register(accountRoutes, { db });
   await app.register(categoryRoutes, { db });
+  await app.register(entryRoutes, { db });
 
   const webDist = findWebDist(config);
   if (webDist) {

@@ -144,3 +144,24 @@ export const categories = pgTable('categories', {
   archivedAt: ts('archived_at'),
   ...stamps,
 });
+
+export const financialEntries = pgTable('financial_entries', {
+  id: id(),
+  entryDate: day('entry_date').notNull(),
+  accountId: uuid('account_id').notNull(),
+  amountCents: cents('amount_cents').notNull(),
+  kind: text('kind').notNull(),
+  paidByUserId: uuid('paid_by_user_id'),
+  reversesEntryId: uuid('reverses_entry_id'),
+  replacesEntryId: uuid('replaces_entry_id'),
+  payee: text('payee').notNull().default(''),
+  description: text('description').notNull().default(''),
+  categoryId: uuid('category_id'),
+  ...stamps,
+});
+
+export const entrySplits = pgTable('entry_splits', {
+  entryId: uuid('entry_id').notNull(),
+  userId: uuid('user_id').notNull(),
+  shareCents: cents('share_cents').notNull(),
+});

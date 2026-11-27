@@ -31,6 +31,19 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'archived',
   ],
   category: ['name', 'applies_to', 'archived'],
+  entry: [
+    'entry_date',
+    'account_id',
+    'amount_cents',
+    'kind',
+    'paid_by_user_id',
+    'reverses_entry_id',
+    'replaces_entry_id',
+    'payee',
+    'description',
+    'category_id',
+    'splits',
+  ],
   // Downloads and checks of the log itself.
   audit: [
     'format',

@@ -16,6 +16,8 @@ const DIFF_FIELDS: Record<string, readonly string[]> = {
     'revote_enabled',
     'revote_change_bps',
     'default_split_mode',
+    'default_split_bps',
+    'require_totp',
   ],
   user: ['username', 'display_name', 'role', 'status', 'is_voting_member'],
 };

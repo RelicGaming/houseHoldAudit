@@ -20,7 +20,9 @@ import { totpRoutes } from './auth/totp-routes.js';
 import { setupRoutes } from './auth/setup-routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
+import { householdRoutes } from './household/routes.js';
 import { registerGuards } from './http/guards.js';
+import { userRoutes } from './users/routes.js';
 import { APP_VERSION } from './version.js';
 
 export { APP_VERSION };
@@ -186,6 +188,8 @@ export async function buildApp(deps: AppDeps) {
   const helpers = createAuthHelpers(config);
   await app.register(authRoutes, { db, config, helpers });
   await app.register(totpRoutes, { db, config, helpers });
+  await app.register(userRoutes, { db });
+  await app.register(householdRoutes, { db, config });
 
   const webDist = findWebDist(config);
   if (webDist) {

@@ -19,3 +19,17 @@ export function codeAnswer(typed: string): { code: string } | { recoveryCode: st
 }
 
 export const groupSecret = (secret: string): string => secret.match(/.{1,4}/g)?.join(' ') ?? '';
+
+/** A percentage with up to two decimals, as basis points. Null when it is not one. */
+export function percentToBps(typed: string): number | null {
+  const text = typed.trim();
+  return /^\d{1,4}(\.\d{1,2})?$/.test(text) ? Math.round(Number(text) * 100) : null;
+}
+
+export const bpsToPercent = (bps: number): string => String(bps / 100);
+
+export function sharesProblem(shares: (number | null)[]): string | null {
+  if (shares.some((s) => s === null)) return 'Each share needs a number.';
+  const total = shares.reduce<number>((sum, s) => sum + (s ?? 0), 0);
+  return total === 10_000 ? null : `The shares add up to ${bpsToPercent(total)} %, not 100 %.`;
+}

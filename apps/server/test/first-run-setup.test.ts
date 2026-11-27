@@ -5,6 +5,7 @@ import { announceSetup } from '../src/auth/setup.js';
 import { loadConfig } from '../src/config.js';
 import { createDb, createSql, type Db, type Sql } from '../src/db/client.js';
 import { seed } from '../src/seed.js';
+import { ORIGIN } from './helpers/test-app.js';
 import { createTestDb, hasTestDb, type TestDb } from './helpers/test-db.js';
 
 const baseUrl = 'https://house.example';
@@ -76,7 +77,8 @@ describe.skipIf(!hasTestDb)('first-run setup', () => {
 
   const status = async () =>
     (await app.inject({ method: 'GET', url: '/api/v1/setup/status' })).json();
-  const submit = (payload: object) => app.inject({ method: 'POST', url: '/api/v1/setup', payload });
+  const submit = (payload: object) =>
+    app.inject({ method: 'POST', url: '/api/v1/setup', payload, headers: { origin: ORIGIN } });
 
   it('reports that setup is required while there is no admin', async () => {
     expect(await status()).toEqual({ required: true });
@@ -135,7 +137,8 @@ describe.skipIf(!hasTestDb)('first-run setup refusals', () => {
     await testDb?.drop();
   });
 
-  const submit = (payload: object) => app.inject({ method: 'POST', url: '/api/v1/setup', payload });
+  const submit = (payload: object) =>
+    app.inject({ method: 'POST', url: '/api/v1/setup', payload, headers: { origin: ORIGIN } });
   const written = async () => {
     const [row] = await sqlClient<{ n: number }[]>`
       SELECT ((SELECT count(*) FROM household) + (SELECT count(*) FROM users)
@@ -152,6 +155,7 @@ describe.skipIf(!hasTestDb)('first-run setup refusals', () => {
 
   it.each([
     ['a password under 12 characters', { password: 'elevenchars' }],
+    ['a common password', { password: 'password1234' }],
     ['a username with spaces', { username: 'rob in' }],
     ['a blank household name', { householdName: '   ' }],
     ['a blank display name', { displayName: '' }],

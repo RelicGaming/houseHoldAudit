@@ -14,9 +14,11 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { authRoutes } from './auth/auth-routes.js';
 import { setupRoutes } from './auth/setup-routes.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db/client.js';
+import { registerGuards } from './http/guards.js';
 import { APP_VERSION } from './version.js';
 
 export { APP_VERSION };
@@ -81,6 +83,9 @@ export async function buildApp(deps: AppDeps) {
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+
+  // Added before any route, so that every route is covered.
+  registerGuards(app, { config, db });
 
   await app.register(helmet, {
     contentSecurityPolicy: {
@@ -162,16 +167,21 @@ export async function buildApp(deps: AppDeps) {
     },
   );
 
-  app.get('/api/v1/meta', { schema: { response: { 200: metaSchema } } }, async () => ({
-    name: config.APP_NAME,
-    version: APP_VERSION,
-    locale: config.APP_LOCALE,
-    currency: config.APP_CURRENCY,
-    timezone: config.TZ,
-    dateFormat: config.APP_DATE_FORMAT,
-  }));
+  app.get(
+    '/api/v1/meta',
+    { config: { access: 'public' }, schema: { response: { 200: metaSchema } } },
+    async () => ({
+      name: config.APP_NAME,
+      version: APP_VERSION,
+      locale: config.APP_LOCALE,
+      currency: config.APP_CURRENCY,
+      timezone: config.TZ,
+      dateFormat: config.APP_DATE_FORMAT,
+    }),
+  );
 
   await app.register(setupRoutes, { db, setupToken: deps.setupToken });
+  await app.register(authRoutes, { db, config });
 
   const webDist = findWebDist(config);
   if (webDist) {

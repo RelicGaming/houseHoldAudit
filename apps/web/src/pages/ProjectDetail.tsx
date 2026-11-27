@@ -1,0 +1,96 @@
+/** One project: what it is, where it is up to, and what can happen next. */
+import { useState } from 'react';
+import { formatCents, formatDateAU, manualMoves } from '@hha/shared';
+import { moveLabel, STATUS_LABELS, type Project } from '../projects-logic.js';
+import { Button, Card, ErrorText } from '../ui.js';
+import { useAction, useLoad } from '../use-load.js';
+import { ProjectForm } from './ProjectForm.js';
+import type { ProjectContext } from './Projects.js';
+
+export function ProjectDetail({ context, id }: { context: ProjectContext; id: string }) {
+  const { api, members, categories, navigate } = context;
+  const url = `/api/v1/projects/${id}`;
+  const { data, error, reload } = useLoad<{ project: Project }>(api, url);
+  const action = useAction(reload);
+  const [editing, setEditing] = useState(false);
+  const project = data?.project;
+  if (!project) return <ErrorText>{error}</ErrorText>;
+
+  const owner = members.find((m) => m.id === project.ownerUserId)?.displayName ?? 'Someone';
+  const category = categories.find((c) => c.id === project.categoryId)?.name;
+
+  return (
+    <div className="space-y-4">
+      <a
+        href="/projects"
+        className="text-sm underline"
+        onClick={(e) => {
+          e.preventDefault();
+          navigate('/projects');
+        }}
+      >
+        All projects
+      </a>
+      <h1 className="text-2xl font-semibold tracking-tight">{project.title}</h1>
+      <p className="text-sm text-slate-500">
+        {STATUS_LABELS[project.status]} · driven by {owner}
+        {category && ` · ${category}`}
+        {project.priority !== 'normal' && ` · ${project.priority} priority`}
+        {project.targetStart && ` · from ${formatDateAU(project.targetStart)}`}
+        {project.targetEnd && ` · by ${formatDateAU(project.targetEnd)}`}
+      </p>
+      <ErrorText>{error ?? action.error}</ErrorText>
+
+      <Card title="Scope and cost">
+        {editing ? (
+          <ProjectForm
+            categories={categories}
+            members={members}
+            meId={context.me.id}
+            initial={project}
+            submitLabel="Save"
+            onCancel={() => setEditing(false)}
+            onSubmit={async (body) => {
+              await api('PATCH', url, body);
+              setEditing(false);
+              reload();
+            }}
+          />
+        ) : (
+          <div className="space-y-2 text-sm">
+            <p className="whitespace-pre-wrap">{project.description || 'No scope written yet.'}</p>
+            <p>
+              Estimate:{' '}
+              {project.estimatedCostCents === null
+                ? 'not known'
+                : formatCents(project.estimatedCostCents)}
+            </p>
+            {project.status !== 'archived' && (
+              <Button kind="quiet" onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {manualMoves(project.status).length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {manualMoves(project.status).map((to) => (
+            <Button
+              key={to}
+              kind="quiet"
+              onClick={() => {
+                if (to !== 'archived' || window.confirm('Archive this project?')) {
+                  action.act(() => api('POST', `${url}/status`, { to }));
+                }
+              }}
+            >
+              {moveLabel(to)}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

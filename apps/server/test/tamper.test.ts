@@ -399,6 +399,15 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       await does('POST /api/v1/notes/:id/reopen', () => alex.post(`${noteUrl}/reopen`, {}));
       await does('POST /api/v1/notes/:id/retract', () => alex.post(`${noteUrl}/retract`, {}));
 
+      const project = await does('POST /api/v1/projects', () =>
+        alex.post('/api/v1/projects', { title: 'Lounge TV' }),
+      );
+      const projectUrl = `/api/v1/projects/${JSON.parse(project.body).project.id}`;
+      await does('PATCH /api/v1/projects/:id', () => alex.patch(projectUrl, { priority: 'high' }));
+      await does('POST /api/v1/projects/:id/status', () =>
+        alex.post(`${projectUrl}/status`, { to: 'archived' }),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

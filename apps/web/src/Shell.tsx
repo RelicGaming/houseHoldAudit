@@ -12,7 +12,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { label: 'Home', path: '/' },
   { label: 'Bills', path: '/bills' },
-  { label: 'Projects' },
+  { label: 'Projects', path: '/projects' },
   { label: 'Money', path: '/money' },
   { label: 'Audit', path: '/audit' },
 ];
@@ -29,18 +29,20 @@ export function Shell(props: {
   children: ReactNode;
 }) {
   const { meta, health, user, path, navigate } = props;
+  // A single project is still under "Projects".
+  const isOn = (to: string) => path === to || (to !== '/' && path.startsWith(`${to}/`));
   const link = (to: string) => ({
     href: to,
     onClick: (e: MouseEvent) => {
       e.preventDefault();
       navigate(to);
     },
-    'aria-current': path === to ? ('page' as const) : undefined,
+    'aria-current': isOn(to) ? ('page' as const) : undefined,
   });
   const items = (className: (active: boolean) => string) =>
     NAV.map((item) =>
       item.path ? (
-        <a key={item.label} {...link(item.path)} className={className(path === item.path)}>
+        <a key={item.label} {...link(item.path)} className={className(isOn(item.path))}>
           {item.label}
         </a>
       ) : (

@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { isOn, PHONE_TABS, TOP_NAV, type NavItem } from './nav.js';
+import { badge, bellLabel } from './notifications-logic.js';
 import type { User } from './screens.js';
 import type { Health, Meta } from './status.js';
 import { Button } from './ui.js';
@@ -13,6 +14,8 @@ export function Shell(props: {
   onSignOut: () => void;
   /** Shown to everyone on every screen. */
   warning: string | null;
+  /** Notifications not yet read. */
+  unread: number;
   children: ReactNode;
 }) {
   const { meta, health, user, path, navigate } = props;
@@ -44,7 +47,28 @@ export function Shell(props: {
                 `rounded-md px-3 py-1.5 text-sm ${active ? 'bg-brand-50 font-medium text-brand-800 dark:bg-slate-800 dark:text-white' : ''}`,
             )}
           </nav>
-          <div className="ml-auto hidden items-center gap-3 sm:flex">
+          <a
+            {...link('/notifications')}
+            aria-label={bellLabel(props.unread)}
+            className="tap relative ml-auto justify-center rounded-md px-2 sm:inline-flex sm:items-center"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
+              <path
+                d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4Zm4 4a2 2 0 0 0 4 0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {badge(props.unread) && (
+              <span className="absolute -top-0.5 right-0 min-w-5 rounded-full bg-red-700 px-1 text-center text-xs font-semibold text-white">
+                {badge(props.unread)}
+              </span>
+            )}
+          </a>
+          <div className="hidden items-center gap-3 sm:flex">
             {user.role === 'admin' && (
               <a {...link('/admin')} className="text-sm underline-offset-2 hover:underline">
                 Admin

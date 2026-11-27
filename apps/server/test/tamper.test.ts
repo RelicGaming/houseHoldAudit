@@ -133,6 +133,12 @@ describe.skipIf(!hasTestDb)('tampering with the database', () => {
   });
 });
 
+/**
+ * Marking your own inbox as read changes nothing the household records, so it is not audited
+ * (Data Model: Notifications).
+ */
+const PRIVATE = ['POST /api/v1/notifications/:id/read', 'POST /api/v1/notifications/read-all'];
+
 describe.skipIf(!hasTestDb)('every route that changes something', () => {
   const routes: string[] = [];
   const record = (route: RouteOptions) => {
@@ -456,7 +462,9 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       }
 
       // A new route that writes must be added here, so it cannot skip the log unnoticed.
-      expect(covered.sort()).toEqual([...new Set(routes)].sort());
+      expect(covered.sort()).toEqual(
+        [...new Set(routes)].filter((route) => !PRIVATE.includes(route)).sort(),
+      );
 
       const log = await t.sql<{ canonical: string }[]>`SELECT canonical FROM audit_log`;
       const everything = log.map((r) => r.canonical).join('\n');

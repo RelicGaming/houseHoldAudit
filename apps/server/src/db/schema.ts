@@ -328,3 +328,15 @@ export const votes = pgTable('votes', {
   castAt: ts('cast_at').notNull().defaultNow(),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
+
+export const notifications = pgTable('notifications', {
+  id: id(),
+  userId: uuid('user_id').notNull(),
+  event: text('event').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull().default(''),
+  link: text('link').notNull(),
+  dedupeKey: text('dedupe_key').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  readAt: ts('read_at'),
+});

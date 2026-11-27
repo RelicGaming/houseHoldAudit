@@ -1,7 +1,7 @@
 /**
  * What runs on its own: at startup and then daily, the audit chain is verified, bill dates
- * coming into view are added and votes past their closing date are settled. Each run writes a
- * log line, so it can be seen that they happen.
+ * coming into view are added, votes past their closing date are settled and reminders about
+ * bills go out. Each run writes a log line, so it can be seen that they happen.
  */
 import { todayIn } from '@hha/shared';
 import { msUntilLocalTime, scheduleDaily } from './audit/chain-monitor.js';
@@ -14,6 +14,7 @@ export interface JobDeps {
   checkChain: () => Promise<{ ok: boolean | null }>;
   addBillDates: (today: string) => Promise<number>;
   closeVotes: () => Promise<number>;
+  notifyBills: (today: string) => Promise<number>;
   log: {
     info: (data: object, message: string) => void;
     error: (data: object, message: string) => void;
@@ -44,7 +45,11 @@ export function startJobs(deps: JobDeps): () => void {
       'adding bill dates failed',
     );
     const votesSettled = await attempt(deps.closeVotes(), 'closing votes failed');
-    log.info({ billDatesAdded, votesSettled }, 'daily jobs ran');
+    const billReminders = await attempt(
+      deps.notifyBills(todayIn(timeZone)),
+      'sending bill reminders failed',
+    );
+    log.info({ billDatesAdded, votesSettled, billReminders }, 'daily jobs ran');
   };
 
   void check();

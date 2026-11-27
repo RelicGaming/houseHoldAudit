@@ -21,6 +21,7 @@ export type Screen =
   | 'contributions'
   | 'more'
   | 'add'
+  | 'notifications'
   | 'projects';
 
 export function screenFor(state: {
@@ -40,6 +41,7 @@ export function screenFor(state: {
   if (state.path === '/settings') return 'settings';
   if (state.path === '/more') return 'more';
   if (state.path === '/add') return 'add';
+  if (state.path === '/notifications') return 'notifications';
   if (state.path === '/audit') return 'audit';
   if (state.path === '/money') return 'money';
   if (state.path === '/mortgage') return 'mortgage';

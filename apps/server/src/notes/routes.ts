@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { JsonValue } from '@hha/shared';
 import type { Db, Tx } from '../db/client.js';
 import { recordedTransaction } from '../db/ledger-tx.js';
+import { notify } from '../notifications/notify.js';
 import { bills, financialEntries, notes, projects, projectTasks } from '../db/schema.js';
 import { checkNotArchived, lockProject } from '../projects/lock.js';
 import { errorBody, Refused, refusals, refuse } from '../http/errors.js';
@@ -80,6 +81,10 @@ async function scopeOf(tx: Tx, row: NoteRow): Promise<{ type: string; id: string
     .where(eq(projectTasks.id, row.projectTaskId!));
   return { type: 'project', id: task!.projectId };
 }
+
+/** The screen that shows a note on this record. */
+const linkTo = (scope: { type: string; id: string }): string =>
+  scope.type === 'project' ? `/projects/${scope.id}` : scope.type === 'bill' ? '/bills' : '/money';
 
 /** New notes stop when a project is archived. Takes the project lock. */
 async function checkOpenToNotes(tx: Tx, type: Target, id: string) {
@@ -245,6 +250,24 @@ export const noteRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db })
               },
             },
           });
+          const asks = {
+            question: ['note_question', 'asked a question'],
+            change_request: ['note_change_request', 'asked for a change'],
+          } as const;
+          if (kind === 'question' || kind === 'change_request') {
+            const [event, did] = asks[kind];
+            await notify(
+              tx,
+              {
+                event,
+                title: `${actor.displayName} ${did}`,
+                body: created!.bodyMd.slice(0, 200),
+                link: linkTo(await scopeOf(tx, created!)),
+                key: `note:${created!.id}`,
+              },
+              { except: actor.id },
+            );
+          }
           return created!;
         });
         return reply.code(201).send({ note: toNote(row) });

@@ -4,6 +4,7 @@
  */
 import type { ChainVerification } from '@hha/shared';
 import type { Db } from '../db/client.js';
+import { chainFailed, notify } from '../notifications/notify.js';
 import { appendAudit, SYSTEM_ACTOR } from './append.js';
 import { checkStoredChain } from './read.js';
 
@@ -42,8 +43,10 @@ export function createChainMonitor(
         const [first] = result.problems;
         if (first) {
           log(`The audit log does not check out from entry #${first.seq}: ${first.message}`);
-          await db.transaction((tx) =>
-            appendAudit(tx, {
+          await db.transaction(async (tx) => {
+            // People first, the audit log last: the order every change takes its locks in.
+            await notify(tx, chainFailed(first.seq));
+            await appendAudit(tx, {
               actor: SYSTEM_ACTOR,
               entity: { type: 'audit', id: 'chain' },
               action: 'system.verify_failed',
@@ -57,8 +60,8 @@ export function createChainMonitor(
                   first_problem_code: first.code,
                 },
               },
-            }),
-          );
+            });
+          });
         }
       } catch (error) {
         // Never take the app down: a database that is away says nothing about the chain.

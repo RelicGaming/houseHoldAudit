@@ -39,6 +39,10 @@ describe('the jobs that run on their own', () => {
         ran.push('votes');
         return 1;
       },
+      notifyBills: async (today) => {
+        ran.push(`reminders ${today}`);
+        return 3;
+      },
       log: {
         info: (data, message) => void lines.push(['info', data, message]),
         error: (data, message) => void lines.push(['error', data, message]),
@@ -48,11 +52,11 @@ describe('the jobs that run on their own', () => {
   it('runs everything once at startup, and says so', async () => {
     const stop = start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(ran.sort()).toEqual(['bills 2026-11-27', 'chain', 'votes']);
+    expect(ran.sort()).toEqual(['bills 2026-11-27', 'chain', 'reminders 2026-11-27', 'votes']);
     expect(lines).toContainEqual(['info', { ok: true }, 'audit chain checked']);
     expect(lines).toContainEqual([
       'info',
-      { billDatesAdded: 2, votesSettled: 1 },
+      { billDatesAdded: 2, votesSettled: 1, billReminders: 3 },
       'daily jobs ran',
     ]);
     stop();
@@ -63,13 +67,13 @@ describe('the jobs that run on their own', () => {
     await vi.advanceTimersByTimeAsync(0);
     ran = [];
     await vi.advanceTimersByTimeAsync(HOUR + 11 * 60_000); // 00:11
-    expect(ran).toEqual(['bills 2026-11-28', 'votes']);
+    expect(ran).toEqual(['bills 2026-11-28', 'votes', 'reminders 2026-11-28']);
     ran = [];
     await vi.advanceTimersByTimeAsync(3 * HOUR + 20 * 60_000); // 03:31
     expect(ran).toEqual(['chain']);
     ran = [];
     await vi.advanceTimersByTimeAsync(24 * HOUR);
-    expect(ran).toEqual(['bills 2026-11-29', 'votes', 'chain']);
+    expect(ran).toEqual(['bills 2026-11-29', 'votes', 'reminders 2026-11-29', 'chain']);
     stop();
   });
 

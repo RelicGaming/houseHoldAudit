@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { createApi } from '../api.js';
 import { groupSecret } from '../forms.js';
+import { qrDrawing } from '../qr.js';
 import { Button, Card, ErrorText, Field } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
 
@@ -10,6 +11,23 @@ type Step =
   | { name: 'start' }
   | { name: 'confirm'; secret: string; otpauthUri: string }
   | { name: 'codes'; codes: string[] };
+
+function QrCode({ text }: { text: string }) {
+  const { size, path } = qrDrawing(text);
+  return (
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      className="h-52 w-52"
+      role="img"
+      aria-label="QR code to scan with your authenticator app"
+      shapeRendering="crispEdges"
+    >
+      {/* Dark on white whatever the theme: that is what scanners read. */}
+      <rect width={size} height={size} fill="#fff" />
+      <path d={path} fill="#000" />
+    </svg>
+  );
+}
 
 /** Turn two-factor on or off. `onChange` runs once the person has finished. */
 export function TwoFactor(props: { api: Api; enabled: boolean; onChange: () => void }) {
@@ -89,12 +107,14 @@ export function TwoFactor(props: { api: Api; enabled: boolean; onChange: () => v
       {step.name === 'confirm' ? (
         <form onSubmit={confirm.onSubmit} className="max-w-sm space-y-3">
           <p className="text-sm">
-            Add this key to your authenticator app, then enter the code it shows. On a phone you can{' '}
+            Scan this with your authenticator app, then enter the code it shows. On a phone you can{' '}
             <a className="underline" href={step.otpauthUri}>
               open it in the app
-            </a>
-            .
+            </a>{' '}
+            instead.
           </p>
+          <QrCode text={step.otpauthUri} />
+          <p className="text-xs text-slate-500">Or type the key in by hand:</p>
           <p className="font-mono text-base break-all">{groupSecret(step.secret)}</p>
           {code}
           <ErrorText>{confirm.error}</ErrorText>

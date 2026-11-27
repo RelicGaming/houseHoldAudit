@@ -139,7 +139,7 @@ export function App() {
       ) : screen === 'bills' ? (
         <Bills api={signedInApi} timezone={timezone} me={user} />
       ) : screen === 'admin' ? (
-        <Admin api={signedInApi} myId={user.id} />
+        <Admin api={signedInApi} myId={user.id} timezone={timezone} />
       ) : screen === 'settings' ? (
         <Settings
           api={signedInApi}

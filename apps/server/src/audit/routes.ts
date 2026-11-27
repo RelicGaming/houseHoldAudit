@@ -12,6 +12,7 @@ import {
   type AuditFilter,
   type ExportedAuditEvent,
 } from '@hha/shared';
+import type { AppConfig } from '../config.js';
 import type { Db } from '../db/client.js';
 import { household } from '../db/schema.js';
 import { appendAudit, AUDIT_LOCK_KEY } from './append.js';
@@ -64,15 +65,15 @@ function toPage(rows: ExportedAuditEvent[], limit: number) {
 // GET routes that write must not also answer HEAD, which would record without sending.
 const writes = { exposeHeadRoute: false };
 
-export const auditRoutes: FastifyPluginAsyncZod<{ db: Db; monitor: ChainMonitor }> = async (
-  app,
-  { db, monitor },
-) => {
+export const auditRoutes: FastifyPluginAsyncZod<{
+  db: Db;
+  monitor: ChainMonitor;
+  config: AppConfig;
+}> = async (app, { db, monitor, config }) => {
   const home = async () => {
-    const [row] = await db
-      .select({ id: household.id, name: household.name, timezone: household.timezone })
-      .from(household);
-    return row!;
+    const [row] = await db.select({ id: household.id, name: household.name }).from(household);
+    // The server's TZ is the one timezone: dates and job times everywhere follow it.
+    return { ...row!, timezone: config.TZ };
   };
   const actorOf = (req: FastifyRequest) => ({
     id: req.auth!.user.id,

@@ -213,7 +213,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(totpRoutes, { db, config, helpers });
   await app.register(userRoutes, { db });
   await app.register(householdRoutes, { db, config });
-  await app.register(auditRoutes, { db, monitor });
+  await app.register(auditRoutes, { db, monitor, config });
   await app.register(accountRoutes, { db });
   await app.register(categoryRoutes, { db });
   await app.register(entryRoutes, { db });

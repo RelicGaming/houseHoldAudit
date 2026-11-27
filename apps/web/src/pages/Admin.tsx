@@ -252,7 +252,7 @@ function Household(props: {
   );
 }
 
-export function Admin({ api, myId }: { api: Api; myId: string }) {
+export function Admin({ api, myId, timezone }: { api: Api; myId: string; timezone: string }) {
   const [people, setPeople] = useState<Person[]>([]);
   const [settings, setSettings] = useState<HouseholdSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -278,6 +278,10 @@ export function Admin({ api, myId }: { api: Api; myId: string }) {
       <ErrorText>{error}</ErrorText>
       <People api={api} myId={myId} people={people} reload={load} />
       {settings && <Household api={api} initial={settings} people={people} reload={load} />}
+      <p className="text-xs text-slate-500">
+        Dates and nightly jobs follow the timezone <strong>{timezone}</strong>. It is set with{' '}
+        <code>TZ</code> in the server’s <code>.env</code> file; restart the app after changing it.
+      </p>
       <Accounts api={api} people={people} onChange={accountsChanged} />
       <Loans api={api} version={accountsVersion} />
       <Categories api={api} />

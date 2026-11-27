@@ -168,6 +168,10 @@ Admins set up the **home loan** (and every rate it has had) on the Admin page. T
 
 **Notes** (comments and questions, with replies) can be left on an entry or a bill. A question stays open until someone resolves it. Notes are never deleted: taking one back hides it, and every wording it had stays in the audit log. Notes on an entry stay visible after it is corrected.
 
+## Projects
+
+**Projects** are household jobs and purchases, with a scope, an estimate, dates, a priority and someone driving them. They move from draft through voting to under way, completed and archived; they are never deleted, and an archived one cannot be changed.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

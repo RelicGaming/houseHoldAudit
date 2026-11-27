@@ -91,6 +91,18 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
   ],
   account_statement: ['account_id', 'statement_date', 'balance_cents'],
   note: ['kind', 'body', 'parent_note_id', 'resolution', 'retracted'],
+  project: [
+    'title',
+    'category_id',
+    'status',
+    'description',
+    'estimated_cost_cents',
+    'target_start',
+    'target_end',
+    'priority',
+    'owner_user_id',
+    'voting_round',
+  ],
   // Downloads and checks of the log itself.
   audit: [
     'format',

@@ -279,3 +279,23 @@ export const notes = pgTable('notes', {
   retractedAt: ts('retracted_at'),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
+
+export const projects = pgTable('projects', {
+  id: id(),
+  title: text('title').notNull(),
+  categoryId: uuid('category_id'),
+  status: text('status').notNull().default('draft'),
+  descriptionMd: text('description_md').notNull().default(''),
+  estimatedCostCents: cents('estimated_cost_cents'),
+  targetStart: day('target_start'),
+  targetEnd: day('target_end'),
+  priority: text('priority').notNull().default('normal'),
+  ownerUserId: uuid('owner_user_id').notNull(),
+  votingRound: integer('voting_round').notNull().default(0),
+  voteOpenedAt: ts('vote_opened_at'),
+  voteClosesAt: ts('vote_closes_at'),
+  votedEstimateCents: cents('voted_estimate_cents'),
+  decidedAt: ts('decided_at'),
+  archivedAt: ts('archived_at'),
+  ...stamps,
+});

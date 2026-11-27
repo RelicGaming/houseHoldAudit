@@ -10,6 +10,7 @@ import { Money } from './pages/Money.js';
 import { MoneyTabs } from './pages/MoneyTabs.js';
 import { Mortgage } from './pages/Mortgage.js';
 import { Settings } from './pages/Settings.js';
+import { Projects } from './pages/Projects.js';
 import { Setup } from './pages/Setup.js';
 import { SignIn } from './pages/SignIn.js';
 import { TwoFactor } from './pages/TwoFactor.js';
@@ -133,6 +134,8 @@ export function App() {
             <Mortgage api={signedInApi} timezone={timezone} />
           )}
         </div>
+      ) : screen === 'projects' ? (
+        <Projects api={signedInApi} me={user} path={path} navigate={navigate} timezone={timezone} />
       ) : screen === 'bills' ? (
         <Bills api={signedInApi} timezone={timezone} me={user} />
       ) : screen === 'admin' ? (

@@ -22,7 +22,7 @@ export default defineConfig({
       // Ratchet: these are floors, raised as coverage grows and never lowered (see CLAUDE.md).
       // The shared package is pure logic and the audit chain lives there, so it is held higher.
       thresholds: {
-        statements: 94,
+        statements: 95,
         branches: 89,
         functions: 96,
         lines: 96,

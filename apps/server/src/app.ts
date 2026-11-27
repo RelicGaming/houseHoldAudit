@@ -34,6 +34,7 @@ import { mortgageRoutes } from './mortgage/routes.js';
 import { noteRoutes } from './notes/routes.js';
 import { householdRoutes } from './household/routes.js';
 import { registerGuards } from './http/guards.js';
+import { projectRoutes } from './projects/routes.js';
 import { userRoutes } from './users/routes.js';
 import { APP_VERSION } from './version.js';
 
@@ -221,6 +222,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(statementRoutes, { db, config });
   await app.register(contributionRoutes, { db });
   await app.register(noteRoutes, { db });
+  await app.register(projectRoutes, { db });
 
   const webDist = findWebDist(config);
   if (webDist) {

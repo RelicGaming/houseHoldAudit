@@ -1,6 +1,8 @@
+import { todayIn } from '@hha/shared';
 import { buildApp } from './app.js';
 import { createChainMonitor, msUntilLocalTime, scheduleDaily } from './audit/chain-monitor.js';
 import { announceSetup } from './auth/setup.js';
+import { runBillSchedule } from './bills/schedule.js';
 import { loadConfig } from './config.js';
 import { createDb, createSql } from './db/client.js';
 
@@ -14,9 +16,11 @@ async function main() {
   const app = await buildApp({ config, db, setupToken, monitor });
 
   let stopNightlyCheck = () => {};
+  let stopBillSchedule = () => {};
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
     stopNightlyCheck();
+    stopBillSchedule();
     await app.close();
     await sql.end({ timeout: 5 });
     process.exit(0);
@@ -31,6 +35,16 @@ async function main() {
   stopNightlyCheck = scheduleDaily(
     () => monitor.check(),
     () => msUntilLocalTime(new Date(), config.TZ, 3, 30),
+  );
+
+  // Bill dates coming into view are added now and just after midnight.
+  const addBillDates = () =>
+    runBillSchedule(db, todayIn(config.TZ)).catch((err: unknown) =>
+      app.log.error({ err }, 'adding bill dates failed'),
+    );
+  void addBillDates();
+  stopBillSchedule = scheduleDaily(addBillDates, () =>
+    msUntilLocalTime(new Date(), config.TZ, 0, 10),
   );
 }
 

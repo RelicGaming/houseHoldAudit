@@ -160,6 +160,8 @@ The **Money** page is the ledger of expenses, refunds and income. Each cost is s
 
 **Receipts** (PDF, JPEG, PNG, WebP or HEIC, up to `UPLOAD_MAX_MB`) can be attached to an entry. The type is read from the file itself. Files are stored once under their SHA-256 in the `hha_uploads` volume, never changed, and the hash goes into the audit log, so the log shows exactly which file was attached. Removing a receipt unlinks it; the file stays. The database backup does not include them: copy `hha_uploads` as well.
 
+**Bills** are recurring (weekly to yearly) or one-off. Their due dates are added as they come into view, 60 days ahead and always at least the next one, at startup and just after midnight. **Pay** adds the payment to the ledger and marks the date paid or part paid; reversing the payment reopens it. A date can be skipped with a reason or given a different amount. To change *when* a bill falls due, switch it off and add a new one.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

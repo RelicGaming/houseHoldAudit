@@ -332,6 +332,32 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         alex.del(`/api/v1/attachments/${fileId}/links/${JSON.parse(link.body).linkId}`),
       );
 
+      const bill = await does('POST /api/v1/bills', () =>
+        alex.post('/api/v1/bills', {
+          name: 'Rates',
+          frequency: 'monthly',
+          anchorDate: '2026-11-01',
+          expectedAmountCents: 5000,
+        }),
+      );
+      await does('PATCH /api/v1/bills/:id', () =>
+        alex.patch(`/api/v1/bills/${JSON.parse(bill.body).bill.id}`, { name: 'Council rates' }),
+      );
+      const [due, nextDue] = (await alex.get('/api/v1/bill-instances')).json().instances;
+      await does('PATCH /api/v1/bill-instances/:id', () =>
+        alex.patch(`/api/v1/bill-instances/${due.id}`, { amountDueCents: 6000 }),
+      );
+      await does('POST /api/v1/bill-instances/:id/pay', () =>
+        alex.post(`/api/v1/bill-instances/${due.id}/pay`, {
+          entryDate: '2026-11-01',
+          accountId,
+          amountCents: 6000,
+        }),
+      );
+      await does('POST /api/v1/bill-instances/:id/skip', () =>
+        alex.post(`/api/v1/bill-instances/${nextDue.id}/skip`, { reason: 'Waived' }),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

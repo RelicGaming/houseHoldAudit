@@ -38,6 +38,7 @@ export const entrySchema = z.object({
   payee: z.string(),
   description: z.string(),
   categoryId: z.string().nullable(),
+  billInstanceId: z.string().nullable(),
   reversesEntryId: z.string().nullable(),
   replacesEntryId: z.string().nullable(),
   reversedByEntryId: z.string().nullable(),

@@ -22,6 +22,7 @@ import { authRoutes } from './auth/auth-routes.js';
 import { createAuthHelpers } from './auth/route-helpers.js';
 import { totpRoutes } from './auth/totp-routes.js';
 import { setupRoutes } from './auth/setup-routes.js';
+import { billRoutes } from './bills/routes.js';
 import { categoryRoutes } from './categories/routes.js';
 import { entryRoutes } from './entries/routes.js';
 import type { AppConfig } from './config.js';
@@ -211,6 +212,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(entryRoutes, { db });
   await app.register(mortgageRoutes, { db });
   await app.register(attachmentRoutes, { db, config });
+  await app.register(billRoutes, { db, config });
 
   const webDist = findWebDist(config);
   if (webDist) {

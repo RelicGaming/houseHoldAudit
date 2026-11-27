@@ -11,7 +11,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { label: 'Home', path: '/' },
-  { label: 'Bills' },
+  { label: 'Bills', path: '/bills' },
   { label: 'Projects' },
   { label: 'Money', path: '/money' },
   { label: 'Audit', path: '/audit' },

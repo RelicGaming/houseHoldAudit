@@ -13,7 +13,7 @@ export const NAV: NavItem[] = [
   { label: 'Home', path: '/' },
   { label: 'Bills' },
   { label: 'Projects' },
-  { label: 'Money' },
+  { label: 'Money', path: '/money' },
   { label: 'Audit', path: '/audit' },
 ];
 

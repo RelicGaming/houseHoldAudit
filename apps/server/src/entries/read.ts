@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { filesOf } from '../attachments/service.js';
 import type { Db } from '../db/client.js';
 import { entrySplits, financialEntries } from '../db/schema.js';
 import { dateField } from '../http/fields.js';
@@ -42,6 +43,15 @@ export const entrySchema = z.object({
   reversedByEntryId: z.string().nullable(),
   replacedByEntryId: z.string().nullable(),
   splits: z.array(z.object({ userId: z.string(), shareCents: z.number() })),
+  attachments: z.array(
+    z.object({
+      id: z.string(),
+      linkId: z.string(),
+      name: z.string(),
+      mimeType: z.string(),
+      sizeBytes: z.number(),
+    }),
+  ),
 });
 export type EntryView = z.infer<typeof entrySchema>;
 
@@ -105,12 +115,25 @@ async function select(db: Db, where: ReturnType<typeof and>, limit: number): Pro
       ),
     )
     .orderBy(asc(entrySplits.userId));
+  const files = await filesOf(
+    db,
+    rows.map((r) => r.id),
+  );
   return rows.map((row) => ({
     ...row,
     kind: row.kind as EntryView['kind'],
     splits: splits
       .filter((s) => s.entryId === row.id)
       .map(({ userId, shareCents }) => ({ userId, shareCents })),
+    attachments: files
+      .filter((f) => f.entryId === row.id)
+      .map(({ file, linkId }) => ({
+        id: file.id,
+        linkId,
+        name: file.originalName,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+      })),
   }));
 }
 

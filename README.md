@@ -158,6 +158,8 @@ The **Money** page is the ledger of expenses, refunds and income. Each cost is s
 
 **Mortgage & offset** records what happens on the loan and offset accounts: repayments (out of the offset they are two linked rows, one on each account), interest, fees, redraws and deposits, with the same Reverse and Correct. An expense paid from the offset also writes the matching withdrawal there, and reversing or correcting the expense does the same to the withdrawal, so the offset balance comes from one place.
 
+**Receipts** (PDF, JPEG, PNG, WebP or HEIC, up to `UPLOAD_MAX_MB`) can be attached to an entry. The type is read from the file itself. Files are stored once under their SHA-256 in the `hha_uploads` volume, never changed, and the hash goes into the audit log, so the log shows exactly which file was attached. Removing a receipt unlinks it; the file stays. The database backup does not include them: copy `hha_uploads` as well.
+
 ## The audit log
 
 - *Audit* lists every change, newest first, with filters and each record's history.

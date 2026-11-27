@@ -182,3 +182,24 @@ export const mortgageOffsetEntries = pgTable('mortgage_offset_entries', {
   description: text('description').notNull().default(''),
   ...stamps,
 });
+
+export const attachments = pgTable('attachments', {
+  id: id(),
+  sha256: char('sha256', { length: 64 }).notNull().unique(),
+  originalName: text('original_name').notNull(),
+  mimeType: text('mime_type').notNull(),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+  storageKey: text('storage_key').notNull(),
+  uploadedBy: uuid('uploaded_by').notNull(),
+  uploadedAt: ts('uploaded_at').notNull().defaultNow(),
+});
+
+export const attachmentLinks = pgTable('attachment_links', {
+  id: id(),
+  attachmentId: uuid('attachment_id').notNull(),
+  financialEntryId: uuid('financial_entry_id').notNull(),
+  createdBy: uuid('created_by').notNull(),
+  createdAt: ts('created_at').notNull().defaultNow(),
+  unlinkedAt: ts('unlinked_at'),
+  unlinkedBy: uuid('unlinked_by'),
+});

@@ -16,6 +16,7 @@ export interface Entry {
   reversedByEntryId: string | null;
   replacedByEntryId: string | null;
   splits: { userId: string; shareCents: number }[];
+  attachments: { id: string; linkId: string; name: string; sizeBytes: number }[];
 }
 
 export interface Member {
@@ -113,4 +114,10 @@ export function entryMark(
   if (entry.replacedByEntryId) return 'Corrected';
   if (entry.reversedByEntryId) return 'Reversed';
   return entry.replacesEntryId ? 'Correction' : null;
+}
+
+export function fileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

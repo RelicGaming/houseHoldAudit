@@ -16,6 +16,7 @@ import {
 import { z } from 'zod';
 import { createChainMonitor, type ChainMonitor } from './audit/chain-monitor.js';
 import { accountRoutes } from './accounts/routes.js';
+import { attachmentRoutes } from './attachments/routes.js';
 import { auditRoutes } from './audit/routes.js';
 import { authRoutes } from './auth/auth-routes.js';
 import { createAuthHelpers } from './auth/route-helpers.js';
@@ -209,6 +210,7 @@ export async function buildApp(deps: AppDeps) {
   await app.register(categoryRoutes, { db });
   await app.register(entryRoutes, { db });
   await app.register(mortgageRoutes, { db });
+  await app.register(attachmentRoutes, { db, config });
 
   const webDist = findWebDist(config);
   if (webDist) {

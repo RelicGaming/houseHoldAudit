@@ -2,7 +2,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { formatCents, formatDateAU } from '@hha/shared';
 import { accountLabel, type Account, type Category } from '../accounts-logic.js';
-import { entriesUrl, entryMark, KIND_LABELS, type Entry, type Member } from '../money-logic.js';
+import { upload } from '../api.js';
+import {
+  entriesUrl,
+  entryMark,
+  fileSize,
+  KIND_LABELS,
+  type Entry,
+  type Member,
+} from '../money-logic.js';
 import { Button, Card, ErrorText, Field, Select } from '../ui.js';
 import { useAction, useLoad, type Api } from '../use-load.js';
 import { field } from '../use-submit.js';
@@ -18,6 +26,57 @@ export function useChoices(api: Api): Choices {
     categories: categories.data?.categories ?? [],
     members: members.data?.members ?? [],
   };
+}
+
+function Receipts(props: {
+  api: Api;
+  entry: Entry;
+  act: (action: () => Promise<unknown>) => void;
+}) {
+  const { api, entry, act } = props;
+  const attach = (file: File) =>
+    act(async () => {
+      const { attachment } = await upload(file.name, file);
+      await api('POST', `/api/v1/attachments/${attachment.id}/links`, { entryId: entry.id });
+    });
+  return (
+    <div className="text-xs">
+      <ul>
+        {entry.attachments.map((file) => (
+          <li key={file.linkId} className="flex items-center gap-2">
+            <a href={`/api/v1/attachments/${file.id}`} download className="underline">
+              {file.name}
+            </a>
+            <span className="text-slate-500">{fileSize(file.sizeBytes)}</span>
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                if (window.confirm(`Remove "${file.name}" from this entry?`)) {
+                  act(() => api('DELETE', `/api/v1/attachments/${file.id}/links/${file.linkId}`));
+                }
+              }}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      <label className="cursor-pointer underline">
+        Attach a receipt
+        <input
+          type="file"
+          className="sr-only"
+          accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) attach(file);
+            e.target.value = '';
+          }}
+        />
+      </label>
+    </div>
+  );
 }
 
 function Row(props: {
@@ -97,6 +156,7 @@ function Row(props: {
         </Button>
       </div>
       <ErrorText>{error}</ErrorText>
+      <Receipts api={api} entry={entry} act={act} />
       {open === 'correct' && (
         <EntryForm
           choices={choices}

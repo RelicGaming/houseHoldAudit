@@ -58,6 +58,7 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'replaces_entry_id',
     'description',
   ],
+  attachment: ['sha256', 'original_name', 'mime_type', 'size_bytes', 'entry_id', 'link_id'],
   // Downloads and checks of the log itself.
   audit: [
     'format',

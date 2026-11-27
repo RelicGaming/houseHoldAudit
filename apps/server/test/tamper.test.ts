@@ -319,6 +319,19 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         }),
       );
 
+      const file = await does('POST /api/v1/attachments', () =>
+        alex.send('POST', '/api/v1/attachments?name=r.pdf', Buffer.from('%PDF-1.7 r'), {
+          'content-type': 'application/octet-stream',
+        }),
+      );
+      const fileId: string = JSON.parse(file.body).attachment.id;
+      const link = await does('POST /api/v1/attachments/:id/links', () =>
+        alex.post(`/api/v1/attachments/${fileId}/links`, { entryId }),
+      );
+      await does('DELETE /api/v1/attachments/:id/links/:linkId', () =>
+        alex.del(`/api/v1/attachments/${fileId}/links/${JSON.parse(link.body).linkId}`),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

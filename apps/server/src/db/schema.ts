@@ -54,6 +54,7 @@ export const users = pgTable('users', {
   passwordChangedAt: ts('password_changed_at').notNull().defaultNow(),
   totpSecretEnc: bytea('totp_secret_enc'),
   totpEnabledAt: ts('totp_enabled_at'),
+  totpLastStep: bigint('totp_last_step', { mode: 'number' }),
   failedLogins: integer('failed_logins').notNull().default(0),
   lockedUntil: ts('locked_until'),
   lastLoginAt: ts('last_login_at'),

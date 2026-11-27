@@ -3,7 +3,7 @@
  * A route needs a signed-in user unless it says `access: 'public'`, so forgetting is safe.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { findSession, type AuthContext, type Client } from '../auth/sessions.js';
+import { findSession, type AuthContext, type Client, type Stage } from '../auth/sessions.js';
 import type { AppConfig } from '../config.js';
 import type { Db } from '../db/client.js';
 import { readCookie, SESSION_COOKIE } from './cookies.js';
@@ -11,6 +11,8 @@ import { readCookie, SESSION_COOKIE } from './cookies.js';
 declare module 'fastify' {
   interface FastifyContextConfig {
     access?: 'public' | 'member';
+    /** Half-finished sign-ins that may use this route too. */
+    allow?: Exclude<Stage, 'full'>[];
   }
   interface FastifyRequest {
     auth: AuthContext | null;
@@ -55,5 +57,17 @@ export function registerGuards(
     if (!req.auth) {
       return reply.code(401).send({ error: 'not_signed_in', message: 'Sign in to continue.' });
     }
+
+    const { stage } = req.auth;
+    if (stage === 'full' || req.routeOptions.config.allow?.includes(stage)) return;
+    if (stage === 'needs-code') {
+      return reply
+        .code(401)
+        .send({ error: 'code_required', message: 'Enter your one-time code to continue.' });
+    }
+    return reply.code(403).send({
+      error: 'totp_enrolment_required',
+      message: 'Set up two-factor sign-in to continue.',
+    });
   });
 }

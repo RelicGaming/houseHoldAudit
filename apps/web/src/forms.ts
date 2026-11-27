@@ -11,3 +11,11 @@ export function newPasswordProblem(password: string, again: string): string | nu
   if (password !== again) return 'The two passwords do not match.';
   return null;
 }
+
+/** Six digits are an authenticator code; anything else is taken as a recovery code. */
+export function codeAnswer(typed: string): { code: string } | { recoveryCode: string } {
+  const digits = typed.replace(/\s/g, '');
+  return /^\d{6}$/.test(digits) ? { code: digits } : { recoveryCode: typed.trim() };
+}
+
+export const groupSecret = (secret: string): string => secret.match(/.{1,4}/g)?.join(' ') ?? '';

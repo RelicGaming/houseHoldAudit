@@ -141,6 +141,7 @@ All settings are in [`.env.example`](.env.example), with comments. The defaults 
 ## Signing in
 
 - Sessions live in the database; the cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` when you use the app over https (`COOKIE_SECURE`). They end after `SESSION_IDLE_DAYS` unused or `SESSION_MAX_DAYS` in total.
+- Settings → *Two-factor sign-in* asks for a code from an authenticator app as well. You get ten one-time recovery codes; keep them somewhere safe. Secrets are encrypted with `APP_ENCRYPTION_KEY`, so back that key up: without it nobody with two-factor on can sign in.
 - Settings → *My devices* signs out a lost phone or all other devices.
 - Five wrong passwords in a row pause that account for a minute, doubling up to 15. One address may try 10 times a minute. Behind a reverse proxy, set `TRUST_PROXY` so each person counts as their own address.
 - Scripts that change anything must send an `Origin` header matching the app's address.

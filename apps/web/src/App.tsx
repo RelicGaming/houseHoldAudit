@@ -4,10 +4,11 @@ import { Home } from './pages/Home.js';
 import { Settings } from './pages/Settings.js';
 import { Setup } from './pages/Setup.js';
 import { SignIn } from './pages/SignIn.js';
+import { TwoFactor } from './pages/TwoFactor.js';
 import { screenFor, type User } from './screens.js';
 import { Shell } from './Shell.js';
 import { useServerStatus } from './status.js';
-import { CentredPage, ErrorText } from './ui.js';
+import { Button, CentredPage, ErrorText } from './ui.js';
 import { usePath } from './use-path.js';
 
 export function App() {
@@ -15,11 +16,17 @@ export function App() {
   const [setupRequired, setSetupRequired] = useState<boolean | null>(null);
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [startError, setStartError] = useState<string | null>(null);
+  const [mustEnrol, setMustEnrol] = useState(false);
   const { meta, health, error, checkedAt } = useServerStatus(user?.id);
 
   const loadUser = useCallback(async () => {
     try {
-      setUser((await api<{ user: User }>('GET', '/api/v1/auth/me')).user);
+      const me = await api<{ user: User; totpEnrolmentRequired: boolean }>(
+        'GET',
+        '/api/v1/auth/me',
+      );
+      setMustEnrol(me.totpEnrolmentRequired);
+      setUser(me.user);
     } catch (e) {
       if (!(e instanceof ApiError) || e.status !== 401) throw e;
       setUser(null);
@@ -52,6 +59,8 @@ export function App() {
   const signedIn = (next: User) => {
     setSetupRequired(false);
     setUser(next);
+    // Also learns whether two-factor has to be set up before anything else.
+    void loadUser();
     // Drops the setup token from the address bar.
     if (window.location.pathname === '/setup') navigate('/');
   };
@@ -64,7 +73,7 @@ export function App() {
       });
   };
 
-  const screen = screenFor({ path, setupRequired, user });
+  const screen = screenFor({ path, setupRequired, user, mustEnrol });
   const timezone = meta?.timezone ?? 'Australia/Brisbane';
 
   if (screen === 'loading') {
@@ -78,6 +87,17 @@ export function App() {
   if (screen === 'setup') return <Setup onDone={signedIn} />;
   if (screen === 'sign-in' || !user)
     return <SignIn name={meta?.name ?? 'House Hold Audit'} onSignedIn={signedIn} />;
+  if (screen === 'enrol') {
+    return (
+      <CentredPage title="Set up two-factor sign-in">
+        <p className="text-sm">This household requires it before you can go on.</p>
+        <TwoFactor api={signedInApi} enabled={false} onChange={() => void loadUser()} />
+        <Button kind="quiet" onClick={signOut}>
+          Sign out
+        </Button>
+      </CentredPage>
+    );
+  }
 
   return (
     <Shell
@@ -89,7 +109,12 @@ export function App() {
       onSignOut={signOut}
     >
       {screen === 'settings' ? (
-        <Settings api={signedInApi} timezone={timezone} />
+        <Settings
+          api={signedInApi}
+          timezone={timezone}
+          totpEnabled={user.totpEnabled}
+          onChange={() => void loadUser()}
+        />
       ) : (
         <Home
           name={user.displayName}

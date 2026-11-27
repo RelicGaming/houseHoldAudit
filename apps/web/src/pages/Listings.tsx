@@ -4,6 +4,7 @@ import { todayIn, type RepaymentPeriod } from '@hha/shared';
 import {
   factsLine,
   groupListings,
+  IMPORT_PATH,
   listingIdFrom,
   priceLine,
   STATUS_LABELS,
@@ -13,6 +14,7 @@ import { AppLink } from '../link.js';
 import { currentRateBps, listRepayment } from '../repayment-logic.js';
 import { Button, Card, ErrorText, Select } from '../ui.js';
 import { useAction, useLoad, type Api } from '../use-load.js';
+import { ImportListing } from './ImportListing.js';
 import { ListingForm } from './ListingForm.js';
 import { PeriodSelect, Repayments } from './Repayments.js';
 
@@ -46,6 +48,9 @@ function Board({ api, navigate, timezone }: Context) {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">House hunt</h1>
+      <AppLink to={IMPORT_PATH} navigate={navigate} className="tap text-sm underline">
+        Save listings straight from your browser
+      </AppLink>
       <ErrorText>{list.error}</ErrorText>
       {list.data?.listings.length === 0 && (
         <p className="text-sm">No listings yet. Add the first house below.</p>
@@ -165,6 +170,12 @@ function Detail({ api, navigate, timezone, id }: Context & { id: string }) {
           </ul>
         )}
       </Card>
+      {listing.pageText && (
+        <details className="text-sm">
+          <summary className="tap cursor-pointer underline">Everything on the page</summary>
+          <p className="mt-2 whitespace-pre-line">{listing.pageText}</p>
+        </details>
+      )}
       {editing ? (
         <Card title="Edit listing">
           <ListingForm
@@ -189,6 +200,8 @@ function Detail({ api, navigate, timezone, id }: Context & { id: string }) {
 }
 
 export function Listings(props: Context & { path: string }) {
+  if (props.path === IMPORT_PATH)
+    return <ImportListing api={props.api} navigate={props.navigate} />;
   const id = listingIdFrom(props.path);
   return id ? <Detail key={id} {...props} id={id} /> : <Board {...props} />;
 }

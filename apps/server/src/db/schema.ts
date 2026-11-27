@@ -396,4 +396,5 @@ export const listings = pgTable('listings', {
   inspections: text('inspections').notNull().default(''),
   status: text('status').notNull().default('considering'),
   ...stamps,
+  pageText: text('page_text').notNull().default(''),
 });

@@ -230,6 +230,8 @@ Keep the houses you are thinking of buying: address, price, rooms, land, descrip
 
 Each listing shows estimated repayments, weekly, fortnightly, monthly, quarterly or yearly. They start from a 20 % deposit over 30 years at your own loan's current rate (6 % until you have one); change any figure on the listing's page. Stamp duty, fees and mortgage insurance are not included.
 
+**Saving from a listing site.** Open **House hunt → Save listings straight from your browser** and drag the **Save to Rooftree** button to your bookmarks bar (on a phone, copy its address into a bookmark). Then press it on any listing page: Rooftree opens with what it found for you to check and save, along with all the page's words. The app never fetches listing sites itself; several forbid or block that. Sites differ, so some details may need filling in, and their terms about copying still apply to you. If the app's address changes, add the button again.
+
 Photos are shown straight from the listing's site, not copied, so they can disappear when the listing is taken down.
 
 ## Notifications

@@ -18,6 +18,8 @@ export interface Listing {
   agent: string;
   inspections: string;
   status: ListingStatus;
+  /** The imported page's words; only on a listing fetched by itself. */
+  pageText?: string;
 }
 
 export const STATUS_LABELS: Record<ListingStatus, string> = {
@@ -27,8 +29,13 @@ export const STATUS_LABELS: Record<ListingStatus, string> = {
   ruled_out: 'Ruled out',
 };
 
-export const listingIdFrom = (path: string): string | null =>
-  /^\/listings\/([^/]+)$/.exec(path)?.[1] ?? null;
+/** Where the browser button sends a page, and where it is set up. */
+export const IMPORT_PATH = '/listings/import';
+
+export function listingIdFrom(path: string): string | null {
+  if (path === IMPORT_PATH) return null;
+  return /^\/listings\/([^/]+)$/.exec(path)?.[1] ?? null;
+}
 
 export function groupListings<T extends { status: ListingStatus | string }>(list: T[]) {
   return Object.entries(STATUS_LABELS)
@@ -116,7 +123,7 @@ export function listingBody(typed: Typed) {
   };
 }
 
-type Saved = Partial<Omit<Listing, 'id' | 'status'>>;
+export type Saved = Partial<Omit<Listing, 'id' | 'status'>>;
 
 export function toTyped(l: Saved): Typed {
   const text = (value: number | null | undefined) => (value == null ? '' : String(value));

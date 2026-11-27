@@ -1,4 +1,5 @@
 /** Houses the household is thinking of buying. Any member may add and change them. */
+import { createHash } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -49,7 +50,10 @@ const listing = z.object({
   createdAt: z.string(),
 });
 
-const view = (row: Row): z.infer<typeof listing> => ({
+/** One listing in full, with the words of the page it was imported from. */
+const fullListing = listing.extend({ pageText: z.string() });
+
+const view = (row: Row): z.infer<typeof fullListing> => ({
   ...row,
   status: row.status as ListingStatus,
   createdAt: row.createdAt.toISOString(),
@@ -88,7 +92,7 @@ async function checkNew(tx: Tx, url: string) {
 }
 
 export const listingRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db }) => {
-  const one = z.object({ listing });
+  const one = z.object({ listing: fullListing });
 
   app.get(
     '/api/v1/listings',
@@ -131,6 +135,8 @@ export const listingRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
           agent: editable.agent.default(''),
           inspections: editable.inspections.default(''),
           status: editable.status.default('considering'),
+          // Set when imported and never edited: it is what the page said.
+          pageText: z.string().max(40_000).default(''),
         }),
         response: { 201: one, ...refusals },
       },
@@ -154,7 +160,16 @@ export const listingRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
             entity: { type: 'listing', id: created!.id },
             action: 'listing.created',
             summary: `${actor.displayName} saved the listing "${created!.address}"`,
-            diff: { before: null, after: recorded(created!) },
+            diff: {
+              before: null,
+              after: {
+                ...recorded(created!),
+                // A fingerprint: the log is for ever, and a page is long.
+                page_text_sha256: created!.pageText
+                  ? createHash('sha256').update(created!.pageText).digest('hex')
+                  : null,
+              },
+            },
           });
           return created!;
         });

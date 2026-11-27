@@ -1,5 +1,5 @@
 /** Adding or correcting a listing. */
-import { listingBody, toTyped, type Listing, type Typed } from '../listings-logic.js';
+import { listingBody, toTyped, type Saved, type Typed } from '../listings-logic.js';
 import { Button, ErrorText, Field } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
 
@@ -18,7 +18,7 @@ function Area({ label, name, value }: { label: string; name: string; value: stri
 }
 
 export function ListingForm(props: {
-  initial?: Listing;
+  initial?: Saved;
   submitLabel: string;
   onSubmit: (body: ReturnType<typeof listingBody>) => Promise<void>;
   onCancel?: () => void;

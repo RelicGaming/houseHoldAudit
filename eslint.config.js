@@ -21,6 +21,14 @@ export default tseslint.config(
     },
   },
   {
+    // The bookmarklet: a single expression run in a browser page, joined into one line.
+    files: ['apps/web/src/clipper.js'],
+    languageOptions: {
+      globals: { document: 'readonly', window: 'readonly', location: 'readonly' },
+    },
+    rules: { '@typescript-eslint/no-unused-expressions': 'off' },
+  },
+  {
     rules: {
       '@typescript-eslint/no-unused-vars': [
         'error',

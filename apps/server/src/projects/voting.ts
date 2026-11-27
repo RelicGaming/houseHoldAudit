@@ -100,15 +100,20 @@ export async function evaluate(
  * Settles what no vote will: closing dates that have passed, and rounds waiting on someone
  * who can no longer vote. Runs at startup and just after midnight.
  */
-export async function closeVotes(db: Db): Promise<void> {
+export async function closeVotes(db: Db): Promise<number> {
   const open = await db
     .select({ id: projects.id })
     .from(projects)
     .where(sql`${projects.status} = 'open'`)
     .orderBy(asc(projects.id));
+  let settled = 0;
   for (const { id } of open) {
-    await recordedTransaction(db, SYSTEM_ACTOR, async (tx, record) => {
-      await evaluate(tx, record, await lockProject(tx, id), null);
+    const status = await recordedTransaction(db, SYSTEM_ACTOR, async (tx, record) => {
+      const before = await lockProject(tx, id);
+      const after = await evaluate(tx, record, before, null);
+      return before.status === 'open' ? after.status : null;
     });
+    if (status !== null && status !== 'open') settled += 1;
   }
+  return settled;
 }

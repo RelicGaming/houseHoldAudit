@@ -1,9 +1,9 @@
-import { todayIn } from '@hha/shared';
 import { buildApp } from './app.js';
-import { createChainMonitor, msUntilLocalTime, scheduleDaily } from './audit/chain-monitor.js';
+import { createChainMonitor } from './audit/chain-monitor.js';
 import { announceSetup } from './auth/setup.js';
 import { runBillSchedule } from './bills/schedule.js';
 import { loadConfig } from './config.js';
+import { startJobs } from './jobs.js';
 import { closeVotes } from './projects/voting.js';
 import { createDb, createSql } from './db/client.js';
 
@@ -16,12 +16,10 @@ async function main() {
   const monitor = createChainMonitor(db);
   const app = await buildApp({ config, db, setupToken, monitor });
 
-  let stopNightlyCheck = () => {};
-  let stopDailyJobs = () => {};
+  let stopJobs = () => {};
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
-    stopNightlyCheck();
-    stopDailyJobs();
+    stopJobs();
     await app.close();
     await sql.end({ timeout: 5 });
     process.exit(0);
@@ -31,23 +29,15 @@ async function main() {
 
   await app.listen({ host: config.HOST, port: config.PORT });
 
-  // The whole audit chain is verified now and every night.
-  void monitor.check();
-  stopNightlyCheck = scheduleDaily(
-    () => monitor.check(),
-    () => msUntilLocalTime(new Date(), config.TZ, 3, 30),
-  );
-
-  // Now and just after midnight: bill dates coming into view are added, and votes whose
-  // closing date has passed are settled.
-  const daily = async () => {
-    await runBillSchedule(db, todayIn(config.TZ)).catch((err: unknown) =>
-      app.log.error({ err }, 'adding bill dates failed'),
-    );
-    await closeVotes(db).catch((err: unknown) => app.log.error({ err }, 'closing votes failed'));
-  };
-  void daily();
-  stopDailyJobs = scheduleDaily(daily, () => msUntilLocalTime(new Date(), config.TZ, 0, 10));
+  stopJobs = startJobs({
+    timeZone: config.TZ,
+    chainTime: config.CHAIN_CHECK_TIME,
+    dailyTime: config.DAILY_JOBS_TIME,
+    checkChain: () => monitor.check(),
+    addBillDates: (today) => runBillSchedule(db, today),
+    closeVotes: () => closeVotes(db),
+    log: app.log,
+  });
 }
 
 main().catch((err: unknown) => {

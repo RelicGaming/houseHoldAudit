@@ -34,7 +34,7 @@ export function ProjectDetail({ context, id }: { context: ProjectContext; id: st
     <div className="space-y-4">
       <a
         href="/projects"
-        className="text-sm underline"
+        className="tap text-sm underline"
         onClick={(e) => {
           e.preventDefault();
           navigate('/projects');

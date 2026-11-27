@@ -35,7 +35,7 @@ function Board({ context }: { context: ProjectContext }) {
               <li key={p.id} className="py-2 text-sm">
                 <a
                   href={`/projects/${p.id}`}
-                  className="flex justify-between gap-3"
+                  className="flex min-h-11 items-center justify-between gap-3 sm:min-h-0"
                   onClick={(e) => {
                     e.preventDefault();
                     navigate(`/projects/${p.id}`);

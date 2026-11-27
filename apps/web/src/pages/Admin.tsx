@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { createApi } from '../api.js';
 import { bpsToPercent, percentToBps, sharesProblem } from '../forms.js';
-import { Button, Card, ErrorText, Field } from '../ui.js';
+import { Accounts, Categories } from './AccountsAdmin.js';
+import { Button, Card, ErrorText, Field, selectStyle } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
 
 type Api = ReturnType<typeof createApi>;
@@ -30,9 +31,6 @@ interface Issued {
   username: string;
   password: string;
 }
-
-const selectStyle =
-  'rounded-md border border-slate-300 bg-white px-2 py-2 text-sm dark:border-slate-700 dark:bg-slate-950';
 
 function People(props: { api: Api; myId: string; people: Person[]; reload: () => void }) {
   const { api, myId, people, reload } = props;
@@ -277,6 +275,8 @@ export function Admin({ api, myId }: { api: Api; myId: string }) {
       <ErrorText>{error}</ErrorText>
       <People api={api} myId={myId} people={people} reload={load} />
       {settings && <Household api={api} initial={settings} people={people} reload={load} />}
+      <Accounts api={api} people={people} />
+      <Categories api={api} />
     </div>
   );
 }

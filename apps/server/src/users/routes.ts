@@ -5,7 +5,6 @@
  */
 import { randomBytes } from 'node:crypto';
 import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
-import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { JsonValue } from '@hha/shared';
@@ -14,7 +13,7 @@ import { hashPassword } from '../auth/password.js';
 import { revokeAllSessions, type SignedInUser } from '../auth/sessions.js';
 import type { Db, Tx } from '../db/client.js';
 import { totpRecoveryCodes, users } from '../db/schema.js';
-import { errorBody } from '../http/errors.js';
+import { errorBody, Refused, refuse } from '../http/errors.js';
 
 type UserRow = typeof users.$inferSelect;
 
@@ -47,22 +46,6 @@ const recorded = (u: UserRow): Record<string, JsonValue> => ({
   status: u.status,
   is_voting_member: u.isVotingMember,
 });
-
-/** Thrown inside a transaction to roll it back and answer with an error. */
-class Refused extends Error {
-  constructor(
-    readonly status: 404 | 409,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-const refuse = (err: unknown, reply: FastifyReply) => {
-  if (!(err instanceof Refused)) throw err;
-  return reply.code(err.status).send({ error: err.code, message: err.message });
-};
 
 /** Locks the target and every active admin, in one order, and says who they are. */
 async function lockForChange(tx: Tx, targetId: string) {

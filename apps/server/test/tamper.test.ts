@@ -242,6 +242,26 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       await does('GET /api/v1/audit/export.json', () => alex.get('/api/v1/audit/export.json'));
       await does('GET /api/v1/audit/export.csv', () => alex.get('/api/v1/audit/export.csv'));
 
+      const account = await does('POST /api/v1/accounts', () =>
+        alex.post('/api/v1/accounts', {
+          name: 'Joint everyday',
+          type: 'transaction',
+          openingDate: '2026-11-01',
+        }),
+      );
+      const accountId: string = JSON.parse(account.body).account.id;
+      await does('PATCH /api/v1/accounts/:id', () =>
+        alex.patch(`/api/v1/accounts/${accountId}`, { name: 'Everyday' }),
+      );
+      const category = await does('POST /api/v1/categories', () =>
+        alex.post('/api/v1/categories', { name: 'Pets', appliesTo: 'money' }),
+      );
+      await does('PATCH /api/v1/categories/:id', () =>
+        alex.patch(`/api/v1/categories/${JSON.parse(category.body).category.id}`, {
+          archived: true,
+        }),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

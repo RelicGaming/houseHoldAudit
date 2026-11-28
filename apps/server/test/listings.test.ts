@@ -57,7 +57,7 @@ describe.skipIf(!hasTestDb)('listings of houses to buy', () => {
     const [newest] = await all();
     expect(newest.id).toBe(res.json().listing.id);
     const one = await (await h.signedIn('jordan')).get(`/api/v1/listings/${newest.id}`);
-    expect(one.json().listing).toEqual(newest);
+    expect(one.json().listing).toEqual({ ...newest, pageText: '' });
   });
 
   it('needs only an address', async () => {
@@ -122,6 +122,21 @@ describe.skipIf(!hasTestDb)('listings of houses to buy', () => {
     const missing = '/api/v1/listings/01890000-0000-7000-8000-000000000000';
     expect((await sam.get(missing)).statusCode).toBe(404);
     expect((await sam.patch(missing, { status: 'ruled_out' })).statusCode).toBe(404);
+  });
+
+  it('keeps all the words of an imported page, shown on the listing but not in the list', async () => {
+    const seq = await h.lastSeq();
+    const listing = await added({ pageText: 'Everything the page said.' });
+    const sam = await h.signedIn('sam');
+    const one = await sam.get(`/api/v1/listings/${listing.id}`);
+    expect(one.json().listing.pageText).toBe('Everything the page said.');
+    expect((await all())[0]).not.toHaveProperty('pageText');
+    // The log keeps a fingerprint of the page, not forty thousand characters of it.
+    const [event] = (await h.eventsSince(seq)).filter((e) => e.action === 'listing.created');
+    expect(event!.diff.after.page_text_sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(event!.diff)).not.toContain('Everything the page said');
+    const changed = await sam.patch(`/api/v1/listings/${listing.id}`, { pageText: 'x' });
+    expect(changed.statusCode).toBe(400);
   });
 
   it('cannot have a listing deleted by the app', async () => {

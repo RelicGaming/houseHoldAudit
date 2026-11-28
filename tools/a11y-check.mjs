@@ -29,6 +29,7 @@ const SCREENS = [
   '/money',
   '/mortgage',
   '/listings',
+  '/listings/import',
   '/listings/:listing',
   '/contributions',
   '/notifications',

@@ -9,3 +9,6 @@ dev-credentials.txt
 .DS_Store
 .vscode/
 .idea/
+
+# Saved listing pages used to tune the import (other sites' content; never committed)
+listing-samples/

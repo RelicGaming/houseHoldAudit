@@ -138,7 +138,7 @@ function fromData(blocks: string[]) {
     bedrooms: first((n) => asCount(n.numberOfBedrooms)),
     bathrooms: first((n) => asCount(n.numberOfBathroomsTotal ?? n.numberOfFullBathrooms)),
     landSizeM2: first((n) => asCount((n.lotSize as Node | undefined)?.value)),
-    description: first((n) => (/Breadcrumb/.test(typeOf(n)) ? null : asText(n.description))),
+    description: first((n) => (/Breadcrumb|Event/.test(typeOf(n)) ? null : asText(n.description))),
     price: first((n) => {
       const price = Number((n.price as string | number | undefined) ?? NaN);
       return price >= 10_000 ? price : null;
@@ -163,7 +163,7 @@ const ROOMS = {
 function roomCount(text: string, word: string): number | null {
   const patterns = [
     `\\b${word}[ \\t]*:[ \\t]*(\\d{1,2})\\b`,
-    `\\b(\\d{1,2})[ \\t]*${word}\\b`,
+    `(?<![\\d.])(\\d{1,2})[ \\t]*${word}\\b`,
     `\\b${word}[ \\t]+(\\d{1,2})\\b`,
   ];
   for (const pattern of patterns) {
@@ -179,9 +179,9 @@ function landSize(labels: string, text: string): number | null {
   const all = `${labels}\n${text}`;
   const match =
     new RegExp(`land(?:[ \\t]*(?:size|area))?[ \\t]*:?[ \\t]*${AREA}`, 'i').exec(all) ??
-    new RegExp(`${AREA}[ \\t]*land`, 'i').exec(all) ??
+    new RegExp(`${AREA}[ \\t]*(?:land|lot\\b)`, 'i').exec(all) ??
     // Unlabelled areas in the text are as often the floor as the land.
-    new RegExp(AREA, 'i').exec(labels);
+    new RegExp(`${AREA}(?![ \\t]*(?:building|floor|internal))`, 'i').exec(labels);
   if (!match) return null;
   const amount = Number(match[1]!.replace(/,/g, ''));
   return Math.round(/^h/i.test(match[2]!) ? amount * 10_000 : amount);
@@ -190,7 +190,7 @@ function landSize(labels: string, text: string): number | null {
 const NOT_THE_PRICE = /per week|weekly|repayment|a month|per month|deposit|rent/i;
 const NO_FIGURE = /^(auction|contact (the )?agent|expressions of interest|price on application)\b/i;
 const NEXT_SECTION =
-  /^((property )?features$|(inspections?|inspection times|open homes?|mortgage|similar|nearby|schools|agent|contact|show less|read less|read more)\b)/i;
+  /^((property |key )?features$|(view all|property timeline|inspections?|inspection times|open homes?|mortgage|similar|nearby|schools|agent|contact|show less|read less|read more)\b)/i;
 
 /** The lines under a heading, up to the next section (or a blank line, for lists). */
 function section(lines: string[], heading: RegExp, endAtBlank: boolean): string[] {
@@ -205,63 +205,165 @@ function section(lines: string[], heading: RegExp, endAtBlank: boolean): string[
   return body;
 }
 
-const TYPES = ['Townhouse', 'Apartment', 'Unit', 'Villa', 'Acreage', 'House', 'Land'];
+const TYPES = ['Townhouse', 'Apartment', 'Unit', 'Villa', 'Duplex', 'Acreage', 'House', 'Land'];
+const typeIn = (words: string) =>
+  TYPES.find((type) => new RegExp(`\\b${type}\\b`, 'i').test(words)) ?? '';
+
+/**
+ * The summary some sites put above the price, one item a line: rooms, then the floor and land
+ * areas, then the type. A lone area could be either, so it says nothing about the land.
+ */
+function summary(words: string[]) {
+  const at = words.findIndex(
+    (word, i) =>
+      /^beds?$/i.test(word) &&
+      /^baths?$/i.test(words[i + 2] ?? '') &&
+      /^parking$/i.test(words[i + 4] ?? ''),
+  );
+  if (at < 1) return null;
+  const count = (i: number) => (/^\d{1,2}$/.test(words[i] ?? '') ? Number(words[i]) : null);
+  const areas: string[] = [];
+  let next = at + 5;
+  while (new RegExp(`^${AREA}$`, 'i').test(words[next] ?? '')) areas.push(words[next++]!);
+  const type = words[next] ?? '';
+  return {
+    bedrooms: count(at - 1),
+    bathrooms: count(at + 1),
+    carSpaces: count(at + 3),
+    landSizeM2: areas.length === 2 ? landSize(areas[1]!, '') : null,
+    propertyType: type.length <= 40 && typeIn(type) ? type : '',
+  };
+}
+
+/** Markup that a page left in its own description. */
+const plain = (words: string) =>
+  words
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .trim();
+
+/** The text that "Read more" belongs to: what follows the highlights or the features. */
+function readMore(lines: string[]): string[] {
+  const end = lines.findIndex((line) => /^read more$/i.test(line));
+  if (end < 0) return [];
+  const above = lines.slice(0, end);
+  let start = above.findLastIndex((line) => /^(was this helpful\?|view all features)$/i.test(line));
+  if (start >= 0) return above.slice(start + 1);
+  // With no button in between, the headline is the last line before the features' blank line.
+  const features = above.findIndex((line) => /^features$/i.test(line));
+  start = features < 0 ? -1 : above.indexOf('', features + 1) - 1;
+  return start > features ? above.slice(start) : [];
+}
+
+const FEATURES = /^((property |key )?features)$/i;
+/** What ends a list that is spread out with blank lines. */
+const LIST_END = /^(nbn\b|nbn®|government planning overlays|show \d+ more)/i;
+
+function featureList(lines: string[]): string[] {
+  const end = lines.findIndex((line) => LIST_END.test(line));
+  const start = end < 0 ? -1 : lines.slice(0, end).findLastIndex((line) => FEATURES.test(line));
+  const found = start < 0 ? section(lines, FEATURES, true) : lines.slice(start + 1, end);
+  return found.filter((line) => line && line.length <= 80 && !/^last updated\b/i.test(line));
+}
+
+const MONTH =
+  '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b';
+const DAY = new RegExp(`^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]* \\d{1,2} ${MONTH}$`, 'i');
+const TIME = /^(from )?\d{1,2}([:.]\d\d)?\s*([ap]m)?(\s*[-–]\s*\d{1,2}([:.]\d\d)?)?\s*[ap]m$/i;
+const WHEN = new RegExp(`\\d{1,2}([:.]\\d\\d)? ?[ap]m\\b|\\d{1,2} ${MONTH}\\b`, 'i');
+
+function inspectionTimes(words: string[]): string {
+  const booked = words.flatMap((word, i) => {
+    const time = words[i + 1] ?? '';
+    if (!DAY.test(word) || !TIME.test(time)) return [];
+    const auction = [words[i - 1], words[i - 2]].includes('Auction') ? 'Auction ' : '';
+    return [`${auction}${word} ${time}`];
+  });
+  const mentioned = words.filter(
+    (word) => /(open home|inspection|auction)/i.test(word) && WHEN.test(word),
+  );
+  return [...new Set(booked.length ? booked : mentioned)].slice(0, 3).join('; ');
+}
+
+/** The person and the agency, from the wording around the enquiry form or the listing record. */
+function agentIn(words: string[]): string {
+  const after = (pattern: RegExp) => words.map((w) => pattern.exec(w)?.[1]).find(Boolean) ?? '';
+  const asked = after(/^what would you like to ask (.+)\?$/i);
+  const listed = words.findIndex((word) => /^listed .+ by .+/i.test(word));
+  const reported = words.indexOf('Report listing');
+  const person =
+    (/^the agents?$/i.test(asked) ? '' : asked) ||
+    (listed > 1 ? words[listed - 2]! : '') ||
+    (reported >= 0 ? (words[reported + 1] ?? '') : '');
+  const agency = after(/^more properties from (.+)$/i) || after(/^listed .+ by (.+)$/i);
+  return [person, agency].filter(Boolean).join(', ');
+}
 
 export function extractListing(clip: Clip) {
   const data = fromData(clip.data);
   const lines = clip.text.split('\n').map((line) => line.trim());
-  const labels = clip.labels.join('\n');
-  const everything = `${labels}\n${clip.text}`;
+  const words = lines.filter(Boolean);
+  const top = summary(words);
+  // Labels that begin with a street address describe other homes on the page.
+  const ownLabels = clip.labels.filter((label) => !/^\d+[\w/-]* [^.]*,/.test(label));
+  const labels = ownLabels.join('\n');
+  const rooms = (word: string) => roomCount(labels, word) ?? roomCount(clip.text, word);
   const titles = [clip.meta['og:title'] ?? '', clip.title, clip.heading].join(' ');
 
-  const priceLine = lines.find(
-    (line) =>
-      line.length <= 120 &&
-      !NOT_THE_PRICE.test(line) &&
-      (priceFromText(line) !== null || NO_FIGURE.test(line)),
-  );
-  const priceText = data.price ? `$${data.price.toLocaleString('en-AU')}` : (priceLine ?? '');
-  const heading = /[\d,]/.test(clip.heading) ? clip.heading : '';
+  // A property-records page states the asking price in a sentence, beside its own estimate.
+  const asking = /listed for sale at (\$[\d,]+)/i.exec(clip.text)?.[1];
+  const priceLine = words.includes('Estimated value')
+    ? ''
+    : words.find(
+        (line) =>
+          line.length <= 120 &&
+          !NOT_THE_PRICE.test(line) &&
+          (priceFromText(line) !== null || NO_FIGURE.test(line)),
+      );
+  const priceText = data.price
+    ? `$${data.price.toLocaleString('en-AU')}`
+    : (asking ?? priceLine ?? '');
+  const oneLine = clip.heading.split(/\s*\n\s*/).join(', ');
+  const heading = /[\d,]/.test(oneLine) ? oneLine : '';
   const fromTitle = (clip.meta['og:title'] || clip.title).split(/ [|–-] /)[0]!;
-  const described = section(
+  const headed = section(
     lines,
-    /^(property description|description|about this (property|home))$/i,
+    /^(property description|description|about (this|the) (property|home))$/i,
     false,
-  )
-    .join('\n')
-    .trim();
+  );
+  const body = readMore(lines);
+  const described = (headed.length ? headed : body).join('\n').trim();
+  // A headline sitting right under the features is not one of them.
+  const features = featureList(lines);
+  const headline = features.indexOf(body[0] ?? '');
+  // "House with 3 bedrooms …": the first label is about this home.
+  const labelled = /^(.+?)\s+with\b.*\b(bed|bath)/i.exec(ownLabels[0] ?? '')?.[1] ?? '';
 
   return {
     url: clip.url.split('#')[0]!.slice(0, MOST.url),
-    address: (data.address || heading || fromTitle || clip.heading).trim().slice(0, MOST.address),
+    address: (data.address || heading || fromTitle || oneLine).trim().slice(0, MOST.address),
     priceText: priceText.slice(0, MOST.priceText),
     priceCents: priceFromText(priceText),
-    bedrooms: data.bedrooms ?? roomCount(everything, ROOMS.bedrooms),
-    bathrooms: data.bathrooms ?? roomCount(everything, ROOMS.bathrooms),
-    carSpaces: roomCount(everything, ROOMS.carSpaces),
-    landSizeM2: data.landSizeM2 ?? landSize(labels, clip.text),
-    propertyType:
+    bedrooms: data.bedrooms ?? top?.bedrooms ?? rooms(ROOMS.bedrooms),
+    bathrooms: data.bathrooms ?? top?.bathrooms ?? rooms(ROOMS.bathrooms),
+    carSpaces: top?.carSpaces ?? rooms(ROOMS.carSpaces),
+    landSizeM2: data.landSizeM2 ?? (top ? top.landSizeM2 : landSize(labels, clip.text)),
+    propertyType: (
       data.propertyType ||
-      (TYPES.find((type) => new RegExp(`\\b${type}\\b`, 'i').test(titles)) ?? ''),
-    description: (
-      data.description ||
-      described ||
-      clip.meta['og:description'] ||
-      clip.meta.description ||
-      ''
+      top?.propertyType ||
+      /^Type:[ \t]*(.+)$/m.exec(clip.text)?.[1]?.trim() ||
+      (/^other$/i.test(labelled) ? '' : labelled) ||
+      typeIn(titles)
+    ).slice(0, MOST.propertyType),
+    description: plain(
+      described || data.description || clip.meta['og:description'] || clip.meta.description || '',
     ).slice(0, MOST.description),
-    features: section(lines, /^(property )?features$/i, true)
-      .filter((line) => line && line.length <= 80)
-      .slice(0, MOST.features),
+    features: (headline < 0 ? features : features.slice(0, headline)).slice(0, MOST.features),
     photos: [...new Set([...data.images, clip.meta['og:image'] ?? '', ...clip.images])]
       .filter((src) => src.startsWith('https://') && src.length <= MOST.url)
       .slice(0, MOST.photos),
-    agent: data.agent.slice(0, MOST.agent),
-    inspections: lines
-      .filter((line) => /(open home|inspection|auction)/i.test(line) && /\d/.test(line))
-      .slice(0, 3)
-      .join('; ')
-      .slice(0, MOST.inspections),
+    agent: (data.agent || agentIn(words)).slice(0, MOST.agent),
+    inspections: inspectionTimes(words).slice(0, MOST.inspections),
     pageText: clip.text.slice(0, MOST.pageText),
   };
 }

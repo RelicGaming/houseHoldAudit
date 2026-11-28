@@ -456,6 +456,15 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
         }),
       );
 
+      const listing = await does('POST /api/v1/listings', () =>
+        alex.post('/api/v1/listings', { address: '1 Test St' }),
+      );
+      await does('PATCH /api/v1/listings/:id', () =>
+        alex.patch(`/api/v1/listings/${JSON.parse(listing.body).listing.id}`, {
+          status: 'shortlisted',
+        }),
+      );
+
       // First-run setup needs a database that has no admin yet.
       const fresh = await createTestDb();
       const sqlClient = createSql(fresh.app);

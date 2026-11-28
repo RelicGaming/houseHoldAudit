@@ -224,6 +224,12 @@ The app verifies the audit chain at `CHAIN_CHECK_TIME` (03:30) and adds bill dat
 
   They then sign in with their password and set two-factor up again. A forgotten *password* still needs another admin, so giving two people the admin role is worth doing.
 
+## House hunt
+
+Keep the houses you are thinking of buying: address, price, rooms, land, description, features, agent, inspection times and photo links. Mark each as considering, shortlisted, ruled out or bought. Every change goes in the audit log.
+
+Photos are shown straight from the listing's site, not copied, so they can disappear when the listing is taken down.
+
 ## Notifications
 
 Everyone has a bell in the app. To push to phones as well, an admin adds a channel under **Admin → Notification channels**, for the whole household or for one person, and presses **Send test**.

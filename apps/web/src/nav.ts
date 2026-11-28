@@ -15,22 +15,25 @@ const SHARED: NavItem[] = [
   { label: 'Money', path: '/money' },
 ];
 
-export const TOP_NAV: NavItem[] = [...SHARED, { label: 'Audit', path: '/audit' }];
+const HOUSE_HUNT: NavItem = { label: 'House hunt', path: '/listings' };
+
+export const TOP_NAV: NavItem[] = [...SHARED, HOUSE_HUNT, { label: 'Audit', path: '/audit' }];
 export const PHONE_TABS: NavItem[] = [...SHARED, { label: 'More', path: '/more' }];
 
 /** Screens that belong to a tab without being under its path. */
 const ALSO: Record<string, string[]> = {
   '/money': ['/mortgage', '/contributions'],
-  '/more': ['/audit', '/settings', '/admin'],
+  '/more': ['/listings', '/audit', '/settings', '/admin'],
 };
 
 export function isOn(tab: string, path: string): boolean {
   if (path === tab) return true;
   if (tab !== '/' && path.startsWith(`${tab}/`)) return true;
-  return ALSO[tab]?.includes(path) ?? false;
+  return ALSO[tab]?.some((p) => path === p || path.startsWith(`${p}/`)) ?? false;
 }
 
 export const moreLinks = (role: 'admin' | 'member'): NavItem[] => [
+  HOUSE_HUNT,
   { label: 'Audit log', path: '/audit' },
   { label: 'Settings', path: '/settings' },
   ...(role === 'admin' ? [{ label: 'Admin', path: '/admin' }] : []),
@@ -52,6 +55,7 @@ const TITLES: Partial<Record<Screen, string>> = {
   bills: 'Bills',
   contributions: 'Contributions',
   projects: 'Projects',
+  listings: 'House hunt',
   more: 'More',
   add: 'Quick add',
   notifications: 'Notifications',

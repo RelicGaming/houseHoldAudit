@@ -10,7 +10,7 @@ describe('moving around', () => {
   });
 
   it('keeps the audit log in the top bar on wider screens', () => {
-    expect(labels(TOP_NAV)).toEqual(['Home', 'Bills', 'Projects', 'Money', 'Audit']);
+    expect(labels(TOP_NAV)).toEqual(['Home', 'Bills', 'Projects', 'Money', 'House hunt', 'Audit']);
   });
 
   it.each([
@@ -23,13 +23,15 @@ describe('moving around', () => {
     ['/more', '/settings', true],
     ['/more', '/admin', true],
     ['/more', '/money', false],
+    ['/more', '/listings/abc', true],
+    ['/listings', '/listings/abc', true],
   ])('marks %s as the current place on %s: %s', (tab, path, expected) => {
     expect(isOn(tab, path)).toBe(expected);
   });
 
   it('offers the admin page under More to admins only', () => {
-    expect(labels(moreLinks('member'))).toEqual(['Audit log', 'Settings']);
-    expect(labels(moreLinks('admin'))).toEqual(['Audit log', 'Settings', 'Admin']);
+    expect(labels(moreLinks('member'))).toEqual(['House hunt', 'Audit log', 'Settings']);
+    expect(labels(moreLinks('admin'))).toEqual(['House hunt', 'Audit log', 'Settings', 'Admin']);
   });
 
   it.each([

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bodyCorpLine,
   factsLine,
   groupListings,
   listingBody,
@@ -24,6 +25,9 @@ const typed = {
   photos: 'https://images.example/1.jpg\n',
   agent: '',
   inspections: '',
+  bodyCorp: '',
+  bodyCorpPeriod: 'quarterly',
+  bodyCorpText: '',
 };
 
 describe('what the listing form sends', () => {
@@ -43,6 +47,9 @@ describe('what the listing form sends', () => {
       photos: ['https://images.example/1.jpg'],
       agent: '',
       inspections: '',
+      bodyCorpCents: null,
+      bodyCorpPeriod: 'quarterly',
+      bodyCorpText: '',
     });
   });
 
@@ -59,7 +66,9 @@ describe('what the listing form sends', () => {
   });
 
   it('starts the form empty for a new listing, and for figures not known', () => {
-    expect(Object.values(toTyped({})).every((value) => value === '')).toBe(true);
+    const { bodyCorpPeriod, ...rest } = toTyped({});
+    expect(bodyCorpPeriod).toBe('quarterly');
+    expect(Object.values(rest).every((value) => value === '')).toBe(true);
     expect(toTyped({ bedrooms: null, priceCents: null, carSpaces: 0 })).toMatchObject({
       bedrooms: '',
       price: '',
@@ -117,5 +126,39 @@ describe('showing listings', () => {
     expect(screenFor({ ...state, path: '/listings/abc' })).toBe('listings');
     expect(listingIdFrom('/listings/abc')).toBe('abc');
     expect(listingIdFrom('/listings')).toBeNull();
+  });
+});
+
+describe('a body corporate fee', () => {
+  const fee = { bodyCorpCents: 110_000, bodyCorpPeriod: 'quarterly' as const };
+
+  it('is shown as charged and by the week', () => {
+    expect(bodyCorpLine({ ...fee, bodyCorpText: '' })).toBe(
+      'Body corp $1,100.00 a quarter (about $84.62 a week)',
+    );
+    expect(bodyCorpLine({ bodyCorpCents: 4_500, bodyCorpPeriod: 'weekly', bodyCorpText: '' })).toBe(
+      'Body corp $45.00 a week',
+    );
+  });
+
+  it('is mentioned when the amount is not known, and left out when there is none', () => {
+    const none = { bodyCorpCents: null, bodyCorpPeriod: 'quarterly' as const };
+    expect(bodyCorpLine({ ...none, bodyCorpText: 'Pet friendly body corp' })).toBe(
+      'Body corp mentioned, amount not given',
+    );
+    expect(bodyCorpLine({ ...none, bodyCorpText: '' })).toBe('');
+  });
+
+  it('is typed as an amount and how often', () => {
+    const typed = toTyped({ ...fee, address: 'x', bodyCorpText: 'words' });
+    expect(typed).toMatchObject({
+      bodyCorp: '1100',
+      bodyCorpPeriod: 'quarterly',
+      bodyCorpText: 'words',
+    });
+    expect(listingBody(typed)).toMatchObject({ ...fee, bodyCorpText: 'words' });
+    expect(listingBody({ ...typed, bodyCorp: '' }).bodyCorpCents).toBeNull();
+    expect(() => listingBody({ ...typed, bodyCorp: 'lots' })).toThrow('Body corp fee');
+    expect(toTyped({}).bodyCorpPeriod).toBe('quarterly');
   });
 });

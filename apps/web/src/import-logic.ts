@@ -5,7 +5,7 @@
  *
  * Everything here comes from someone else's page: it is only ever read as text.
  */
-import { priceFromText } from '@hha/shared';
+import { priceFromText, type BodyCorpPeriod } from '@hha/shared';
 
 export interface Clip {
   url: string;
@@ -187,7 +187,7 @@ function landSize(labels: string, text: string): number | null {
   return Math.round(/^h/i.test(match[2]!) ? amount * 10_000 : amount);
 }
 
-const NOT_THE_PRICE = /per week|weekly|repayment|a month|per month|deposit|rent/i;
+const NOT_THE_PRICE = /body ?corp|strata|per week|weekly|repayment|a month|per month|deposit|rent/i;
 const NO_FIGURE = /^(auction|contact (the )?agent|expressions of interest|price on application)\b/i;
 const NEXT_SECTION =
   /^((property |key )?features$|(view all|property timeline|inspections?|inspection times|open homes?|mortgage|similar|nearby|schools|agent|contact|show less|read less|read more)\b)/i;
@@ -299,6 +299,57 @@ function agentIn(words: string[]): string {
   return [person, agency].filter(Boolean).join(', ');
 }
 
+const BODY_CORP =
+  /body[ -]?corp(orate)?|strata (fees?|lev(y|ies))|owners['’]? ?corporation|(admin(istration)?|sinking) fund/i;
+const DOLLARS = /\$ ?(\d[\d,]*(\.\d{1,2})?)/;
+/** Tried in order: "half yearly" has to be seen before "yearly". */
+const CHARGED: [RegExp, BodyCorpPeriod][] = [
+  [/fortnight|\bp\.?f\b/i, 'fortnightly'],
+  [/week|\bp\.?w\b|\/ ?wk/i, 'weekly'],
+  [/month|\bp\.?c?\.?m\b/i, 'monthly'],
+  [/quarter|\bqtr|\bp\.?q\b/i, 'quarterly'],
+  [/half[ -]?year|(six|6) months|bi-?annual/i, 'half_yearly'],
+  [/annum|annual|year|\bp\.?a\b|\/ ?yr/i, 'yearly'],
+];
+// "Six months" is not monthly.
+CHARGED.unshift(CHARGED.splice(4, 1)[0]!);
+
+/** The fee, if the words give both an amount and how often it is charged. */
+function feeIn(words: string) {
+  const from = words.search(BODY_CORP);
+  // The amount after the words "body corp", else one written before them.
+  const after = DOLLARS.exec(words.slice(from));
+  const found = after ?? DOLLARS.exec(words);
+  if (!found || /\bno body/i.test(words)) return null;
+  const at = (after ? from : 0) + found.index;
+  const end = at + found[0].length;
+  const periodIn = (part: string) => CHARGED.find(([pattern]) => pattern.test(part))?.[1];
+  const period =
+    periodIn(words.slice(end, end + 25)) ?? periodIn(words.slice(Math.max(from, 0), at));
+  if (!period) return null;
+  return { cents: Math.round(Number(found[1]!.replace(/,/g, '')) * 100), period };
+}
+
+function bodyCorp(words: string[]) {
+  const mentions = words.flatMap((line, i) => {
+    if (!BODY_CORP.test(line)) return [];
+    // A long paragraph: only the sentence that says it.
+    const said =
+      line.length <= 200
+        ? line
+        : (line.split(/(?<=[.!?])\s+(?=[A-Z])/).find((s) => BODY_CORP.test(s)) ?? line);
+    // An amount set on the line under its label.
+    const below = words[i + 1] ?? '';
+    return [!DOLLARS.test(said) && /^(approx\.? )?\$/i.test(below) ? `${said} ${below}` : said];
+  });
+  const fee = mentions.map(feeIn).find(Boolean);
+  return {
+    bodyCorpCents: fee?.cents ?? null,
+    bodyCorpPeriod: fee?.period ?? ('quarterly' as BodyCorpPeriod),
+    bodyCorpText: [...new Set(mentions)].slice(0, 3).join('; ').slice(0, 500),
+  };
+}
+
 export function extractListing(clip: Clip) {
   const data = fromData(clip.data);
   const lines = clip.text.split('\n').map((line) => line.trim());
@@ -364,6 +415,7 @@ export function extractListing(clip: Clip) {
       .slice(0, MOST.photos),
     agent: (data.agent || agentIn(words)).slice(0, MOST.agent),
     inspections: inspectionTimes(words).slice(0, MOST.inspections),
+    ...bodyCorp(words),
     pageText: clip.text.slice(0, MOST.pageText),
   };
 }

@@ -294,3 +294,46 @@ it('does not mistake a street name for a date', () => {
   );
   expect(found.inspections).toBe('');
 });
+
+describe('a body corporate fee on a listing', () => {
+  const read = (...text: string[]) => extractListing(clip({ text: lines(...text) }));
+
+  it.each([
+    ['Body corporate fees: $1,100 per quarter', 110_000, 'quarterly'],
+    ['Body Corp approx. $3,200 p.a.', 320_000, 'yearly'],
+    ['Low body corporate of only $45 per week', 4_500, 'weekly'],
+    ['Strata levies $850/qtr', 85_000, 'quarterly'],
+    ['$62.50 pw body corp', 6_250, 'weekly'],
+    ['Body corporate: $1,900 half yearly', 190_000, 'half_yearly'],
+    ['Rented at $550 per week, body corp $90 per fortnight', 9_000, 'fortnightly'],
+    ['Strata fee $300 a month', 30_000, 'monthly'],
+  ])('reads "%s"', (line, bodyCorpCents, bodyCorpPeriod) => {
+    expect(read('A tidy unit.', line)).toMatchObject({
+      bodyCorpCents,
+      bodyCorpPeriod,
+      bodyCorpText: line,
+    });
+  });
+
+  it('reads an amount set under its label', () => {
+    expect(read('Body corporate fees', '$980 per quarter')).toMatchObject({
+      bodyCorpCents: 98_000,
+      bodyCorpPeriod: 'quarterly',
+      bodyCorpText: 'Body corporate fees $980 per quarter',
+    });
+  });
+
+  it.each(['Pet friendly body corporate.', 'Body corp $1,200', 'No body corporate fees!'])(
+    'keeps the words of "%s" without inventing a fee',
+    (line) => {
+      expect(read(line)).toMatchObject({ bodyCorpCents: null, bodyCorpText: line });
+    },
+  );
+
+  it('says nothing for a page that only sells strata reports', () => {
+    expect(read('Strata report', 'Purchase a report', '$299')).toMatchObject({
+      bodyCorpCents: null,
+      bodyCorpText: '',
+    });
+  });
+});

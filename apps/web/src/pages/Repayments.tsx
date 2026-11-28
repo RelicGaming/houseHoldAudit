@@ -1,6 +1,13 @@
 /** The estimated repayments on a listing, with figures that can be changed. */
 import { useState } from 'react';
-import { estimate, PERIOD_LABELS, startingFigures, type Figures } from '../repayment-logic.js';
+import type { Listing } from '../listings-logic.js';
+import {
+  bodyCorpTotal,
+  estimate,
+  PERIOD_LABELS,
+  startingFigures,
+  type Figures,
+} from '../repayment-logic.js';
 import { Card, Field, Select } from '../ui.js';
 
 export function PeriodSelect(props: { value: string; onChange: (period: string) => void }) {
@@ -15,9 +22,15 @@ export function PeriodSelect(props: { value: string; onChange: (period: string) 
   );
 }
 
-export function Repayments(props: { priceCents: number | null; rateBps: number | null }) {
+export function Repayments(props: {
+  priceCents: number | null;
+  rateBps: number | null;
+  fee: Pick<Listing, 'bodyCorpCents' | 'bodyCorpPeriod'>;
+}) {
   const [figures, setFigures] = useState(() => startingFigures(props.priceCents, props.rateBps));
   const result = estimate(figures);
+  const withFee =
+    'problem' in result ? null : bodyCorpTotal(result.cents, props.fee, result.period);
   const input = (name: keyof Figures, label: string) => (
     <Field
       label={label}
@@ -44,6 +57,7 @@ export function Repayments(props: { priceCents: number | null; rateBps: number |
         ) : (
           <>
             <p className="text-2xl font-semibold tabular-nums">{result.repayment}</p>
+            {withFee && <p className="font-medium tabular-nums">{withFee}</p>}
             <p className="text-sm">{result.borrowing}</p>
             <p className="text-sm">{result.interest}</p>
           </>

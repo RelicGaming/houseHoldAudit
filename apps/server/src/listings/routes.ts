@@ -3,7 +3,13 @@ import { createHash } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { LISTING_STATUSES, priceFromText, type ListingStatus } from '@hha/shared';
+import {
+  BODY_CORP_PERIODS,
+  LISTING_STATUSES,
+  priceFromText,
+  type BodyCorpPeriod,
+  type ListingStatus,
+} from '@hha/shared';
 import { changedFields, type Recorded } from '../audit/changes.js';
 import type { Db, Tx } from '../db/client.js';
 import { recordedTransaction } from '../db/ledger-tx.js';
@@ -40,6 +46,9 @@ const editable = {
   agent: text(300),
   inspections: text(1000),
   status: z.enum(LISTING_STATUSES),
+  bodyCorpCents: centsField.nonnegative().nullable(),
+  bodyCorpPeriod: z.enum(Object.keys(BODY_CORP_PERIODS) as [BodyCorpPeriod, ...BodyCorpPeriod[]]),
+  bodyCorpText: text(500),
 };
 
 const listing = z.object({
@@ -56,6 +65,7 @@ const fullListing = listing.extend({ pageText: z.string() });
 const view = (row: Row): z.infer<typeof fullListing> => ({
   ...row,
   status: row.status as ListingStatus,
+  bodyCorpPeriod: row.bodyCorpPeriod as BodyCorpPeriod,
   createdAt: row.createdAt.toISOString(),
 });
 
@@ -75,6 +85,9 @@ const recorded = (row: Row): Recorded => ({
   agent: row.agent,
   inspections: row.inspections,
   status: row.status,
+  body_corp_cents: row.bodyCorpCents,
+  body_corp_period: row.bodyCorpPeriod,
+  body_corp_text: row.bodyCorpText,
 });
 
 async function find(db: Db | Tx, id: string): Promise<Row> {
@@ -135,6 +148,9 @@ export const listingRoutes: FastifyPluginAsyncZod<{ db: Db }> = async (app, { db
           agent: editable.agent.default(''),
           inspections: editable.inspections.default(''),
           status: editable.status.default('considering'),
+          bodyCorpCents: editable.bodyCorpCents.default(null),
+          bodyCorpPeriod: editable.bodyCorpPeriod.default('quarterly'),
+          bodyCorpText: editable.bodyCorpText.default(''),
           // Set when imported and never edited: it is what the page said.
           pageText: z.string().max(40_000).default(''),
         }),

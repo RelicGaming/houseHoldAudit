@@ -397,4 +397,7 @@ export const listings = pgTable('listings', {
   status: text('status').notNull().default('considering'),
   ...stamps,
   pageText: text('page_text').notNull().default(''),
+  bodyCorpCents: cents('body_corp_cents'),
+  bodyCorpPeriod: text('body_corp_period').notNull().default('quarterly'),
+  bodyCorpText: text('body_corp_text').notNull().default(''),
 });

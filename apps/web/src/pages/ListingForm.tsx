@@ -1,6 +1,12 @@
 /** Adding or correcting a listing. */
-import { listingBody, toTyped, type Saved, type Typed } from '../listings-logic.js';
-import { Button, ErrorText, Field } from '../ui.js';
+import {
+  BODY_CORP_LABELS,
+  listingBody,
+  toTyped,
+  type Saved,
+  type Typed,
+} from '../listings-logic.js';
+import { Button, ErrorText, Field, Select } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
 
 function Area({ label, name, value }: { label: string; name: string; value: string }) {
@@ -46,6 +52,17 @@ export function ListingForm(props: {
       {input('propertyType', 'Property type', { maxLength: 100, placeholder: 'House' })}
       {input('agent', 'Agent', { maxLength: 300 })}
       {input('inspections', 'Inspections or auction', { maxLength: 1000 })}
+      {input('bodyCorp', 'Body corp fee ($), if there is one', { inputMode: 'decimal' })}
+      <Select label="Body corp charged" name="bodyCorpPeriod" defaultValue={typed.bodyCorpPeriod}>
+        {Object.entries(BODY_CORP_LABELS).map(([value, { choice }]) => (
+          <option key={value} value={value}>
+            {choice}
+          </option>
+        ))}
+      </Select>
+      <div className="sm:col-span-2">
+        {input('bodyCorpText', 'What the listing says about body corp', { maxLength: 500 })}
+      </div>
       <Area label="Description" name="description" value={typed.description} />
       <Area label="Features (one per line)" name="features" value={typed.features} />
       <Area label="Photo links (one per line, https)" name="photos" value={typed.photos} />

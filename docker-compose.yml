@@ -93,7 +93,8 @@ services:
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
       TZ: ${TZ:-Australia/Brisbane}
     volumes:
-      - hha_backups:/backups
+      # A folder on the host when BACKUP_PATH is set (an absolute path), else the volume.
+      - ${BACKUP_PATH:-hha_backups}:/backups
       # Receipts, to copy. nocopy: only the app may initialise this volume (it owns the files).
       - hha_uploads:/uploads:ro,nocopy
       - ./docker/backup:/scripts:ro

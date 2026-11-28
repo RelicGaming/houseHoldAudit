@@ -228,6 +228,8 @@ The app verifies the audit chain at `CHAIN_CHECK_TIME` (03:30) and adds bill dat
 
 Keep the houses you are thinking of buying: address, price, rooms, land, description, features, agent, inspection times and photo links. Mark each as considering, shortlisted, ruled out or bought. Every change goes in the audit log.
 
+Each listing shows estimated repayments, weekly, fortnightly, monthly, quarterly or yearly. They start from a 20 % deposit over 30 years at your own loan's current rate (6 % until you have one); change any figure on the listing's page. Stamp duty, fees and mortgage insurance are not included.
+
 Photos are shown straight from the listing's site, not copied, so they can disappear when the listing is taken down.
 
 ## Notifications

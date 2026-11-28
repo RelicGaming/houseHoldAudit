@@ -154,7 +154,7 @@ export function App() {
       ) : screen === 'admin' ? (
         <Admin api={signedInApi} myId={user.id} timezone={timezone} />
       ) : screen === 'listings' ? (
-        <Listings api={signedInApi} path={path} navigate={navigate} />
+        <Listings api={signedInApi} path={path} navigate={navigate} timezone={timezone} />
       ) : screen === 'more' ? (
         <More user={user} meta={meta} navigate={navigate} onSignOut={signOut} />
       ) : screen === 'notifications' ? (

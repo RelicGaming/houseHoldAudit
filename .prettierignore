@@ -7,3 +7,6 @@ package-lock.json
 tools/verify-audit.mjs
 tools/audit-verifier.html
 tools/src/verifier-page.html
+
+# Saved listing pages used to tune the import (other sites' content; never committed)
+listing-samples/

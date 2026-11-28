@@ -8,3 +8,6 @@
 dev-credentials.txt
 coverage
 *.log
+
+# Saved listing pages used to tune the import (other sites' content; never committed)
+listing-samples/

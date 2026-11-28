@@ -77,6 +77,18 @@ Take one right now:
 docker compose run --rm backup now
 ```
 
+#### Back up into a folder instead
+
+Set `BACKUP_PATH` to a folder on the host, as an absolute path, and run `docker compose up -d`. Dumps and receipt copies then go there, not into the volume:
+
+```
+BACKUP_PATH=/mnt/user/backups/rooftree
+```
+
+Do this on **Unraid**: Docker volumes live in Docker's own storage there, which appdata backups miss and a Docker rebuild deletes. The files are readable by anyone who can read the folder and hold the household's data, so don't share it on the network. Earlier backups stay in the old volume. On an SELinux host the folder must be labelled for containers (`chcon -t container_file_t`).
+
+Wherever the commands below say `householdaudit_hha_backups`, use your folder's path.
+
 **A backup on the same disk does not survive the disk.** Copy the volume to another machine regularly, for example into a folder that you then sync or copy off:
 
 ```bash

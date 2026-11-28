@@ -28,7 +28,7 @@ cleanup() {
   docker ps -aq --filter "label=com.docker.compose.project=$project" | xargs -r docker rm -f > /dev/null 2>&1 || true
   compose down -v --remove-orphans > /dev/null 2>&1 || true
   # Files copied out of containers may belong to root.
-  docker run --rm -v "$work:/work:Z" postgres:18-alpine rm -rf /work/offsite > /dev/null 2>&1 || true
+  docker run --rm -v "$work:/work:Z" postgres:18-alpine rm -rf /work/offsite /work/folder > /dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -78,6 +78,15 @@ compose exec -T db sh -c 'PGPASSWORD="$DB_OWNER_PASSWORD" psql -h 127.0.0.1 -U h
 if compose exec -T db sh -c 'PGPASSWORD="$DB_APP_PASSWORD" psql -h 127.0.0.1 -U hha_app -d household -v ON_ERROR_STOP=1 -qc "DELETE FROM audit_log"' 2> /dev/null; then
   fail "the app could delete audit history"
 fi
+
+step "backups into a folder on the host (BACKUP_PATH)"
+folder="$work/folder"
+mkdir -p "$folder"
+# SELinux hosts only let containers into labelled folders.
+chcon -t container_file_t "$folder" 2> /dev/null || true
+BACKUP_PATH="$folder" compose run --rm backup now
+ls "$folder"/household_*.dump > /dev/null 2>&1 || fail "no backup arrived in the host folder"
+[ -e "$folder/uploads/${receipt}" ] || fail "no receipt arrived in the host folder"
 
 step "restoring again, over a database that has data"
 compose stop app > /dev/null

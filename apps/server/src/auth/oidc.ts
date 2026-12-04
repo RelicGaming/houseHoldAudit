@@ -127,7 +127,9 @@ export function createOidc(config: AppConfig): Oidc | null {
           subject: claims.sub,
           email: text(claims.email),
         };
-      } catch {
+      } catch (err) {
+        // The browser only sees "failed"; the household's admin needs the real reason.
+        console.error('sso finish failed', err);
         return { ok: false, reason: 'failed', purpose: pending.p };
       }
     },

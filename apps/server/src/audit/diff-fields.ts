@@ -133,6 +133,9 @@ export const DIFF_FIELDS: Record<string, readonly string[]> = {
     'inspections',
     'status',
     'page_text_sha256',
+    'body_corp_cents',
+    'body_corp_period',
+    'body_corp_text',
   ],
   // Never the topic, token or webhook id.
   notification_channel: ['type', 'name', 'user_id', 'enabled', 'target'],

@@ -25,3 +25,19 @@ export function repaymentCents(input: {
   if (rate === 0) return Math.round(principalCents / payments);
   return Math.round((principalCents * rate) / (1 - (1 + rate) ** -payments));
 }
+
+/** Body corporate fees are charged at the same periods, and often half-yearly. */
+export const BODY_CORP_PERIODS = {
+  weekly: 52,
+  fortnightly: 26,
+  monthly: 12,
+  quarterly: 4,
+  half_yearly: 2,
+  yearly: 1,
+} as const;
+export type BodyCorpPeriod = keyof typeof BODY_CORP_PERIODS;
+
+/** What an amount charged one way comes to at another, over a year. */
+export function spreadCents(cents: number, from: BodyCorpPeriod, to: BodyCorpPeriod): number {
+  return Math.round((cents * BODY_CORP_PERIODS[from]) / BODY_CORP_PERIODS[to]);
+}

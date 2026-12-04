@@ -1,5 +1,11 @@
 /** What the house-hunt screens work out, kept apart from the markup. */
-import { formatCents, parseMoneyInput, type ListingStatus } from '@hha/shared';
+import {
+  formatCents,
+  parseMoneyInput,
+  spreadCents,
+  type BodyCorpPeriod,
+  type ListingStatus,
+} from '@hha/shared';
 
 export interface Listing {
   id: string;
@@ -17,6 +23,9 @@ export interface Listing {
   photos: string[];
   agent: string;
   inspections: string;
+  bodyCorpCents: number | null;
+  bodyCorpPeriod: BodyCorpPeriod;
+  bodyCorpText: string;
   status: ListingStatus;
   /** The imported page's words; only on a listing fetched by itself. */
   pageText?: string;
@@ -66,6 +75,27 @@ export function priceLine(l: Pick<Listing, 'priceText' | 'priceCents'>): string 
   return l.priceCents === null ? 'No price given' : formatCents(l.priceCents);
 }
 
+export const BODY_CORP_LABELS: Record<BodyCorpPeriod, { choice: string; per: string }> = {
+  weekly: { choice: 'Weekly', per: 'a week' },
+  fortnightly: { choice: 'Fortnightly', per: 'a fortnight' },
+  monthly: { choice: 'Monthly', per: 'a month' },
+  quarterly: { choice: 'Quarterly', per: 'a quarter' },
+  half_yearly: { choice: 'Half-yearly', per: 'a half-year' },
+  yearly: { choice: 'Yearly', per: 'a year' },
+};
+
+export function bodyCorpLine(
+  l: Pick<Listing, 'bodyCorpCents' | 'bodyCorpPeriod' | 'bodyCorpText'>,
+): string {
+  if (l.bodyCorpCents === null) {
+    return l.bodyCorpText ? 'Body corp mentioned, amount not given' : '';
+  }
+  const charged = `Body corp ${formatCents(l.bodyCorpCents)} ${BODY_CORP_LABELS[l.bodyCorpPeriod].per}`;
+  if (l.bodyCorpPeriod === 'weekly') return charged;
+  const weekly = spreadCents(l.bodyCorpCents, l.bodyCorpPeriod, 'weekly');
+  return `${charged} (about ${formatCents(weekly)} a week)`;
+}
+
 /** The listing form's fields, as text. */
 export type Typed = Record<
   | 'url'
@@ -81,7 +111,10 @@ export type Typed = Record<
   | 'features'
   | 'photos'
   | 'agent'
-  | 'inspections',
+  | 'inspections'
+  | 'bodyCorp'
+  | 'bodyCorpPeriod'
+  | 'bodyCorpText',
   string
 >;
 
@@ -104,6 +137,11 @@ export function listingBody(typed: Typed) {
   if (price && priceCents === null) {
     throw new Error('Price figure: use an amount like 850,000, or leave it empty.');
   }
+  const fee = typed.bodyCorp.trim();
+  const bodyCorpCents = fee ? parseMoneyInput(fee) : null;
+  if (fee && (bodyCorpCents === null || bodyCorpCents < 0)) {
+    throw new Error('Body corp fee: use an amount like 1,100, or leave it empty.');
+  }
   return {
     url: typed.url.trim(),
     address: typed.address.trim(),
@@ -120,6 +158,9 @@ export function listingBody(typed: Typed) {
     photos: lines(typed.photos),
     agent: typed.agent.trim(),
     inspections: typed.inspections.trim(),
+    bodyCorpCents,
+    bodyCorpPeriod: typed.bodyCorpPeriod as BodyCorpPeriod,
+    bodyCorpText: typed.bodyCorpText.trim(),
   };
 }
 
@@ -142,5 +183,8 @@ export function toTyped(l: Saved): Typed {
     photos: (l.photos ?? []).join('\n'),
     agent: l.agent ?? '',
     inspections: l.inspections ?? '',
+    bodyCorp: l.bodyCorpCents == null ? '' : String(l.bodyCorpCents / 100),
+    bodyCorpPeriod: l.bodyCorpPeriod ?? 'quarterly',
+    bodyCorpText: l.bodyCorpText ?? '',
   };
 }

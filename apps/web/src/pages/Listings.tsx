@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { todayIn, type RepaymentPeriod } from '@hha/shared';
 import {
+  bodyCorpLine,
   factsLine,
   groupListings,
   IMPORT_PATH,
@@ -80,6 +81,7 @@ function Board({ api, navigate, timezone }: Context) {
                     <span className="block font-medium group-hover:underline">{l.address}</span>
                     <span className="block">{priceLine(l)}</span>
                     <span className="block text-xs text-muted">{factsLine(l)}</span>
+                    <span className="block text-xs">{bodyCorpLine(l)}</span>
                     <span className="block text-xs">
                       {rate !== undefined &&
                         listRepayment(l.priceCents, rate, period as RepaymentPeriod)}
@@ -121,6 +123,10 @@ function Detail({ api, navigate, timezone, id }: Context & { id: string }) {
       <h1 className="text-2xl font-semibold tracking-tight">{listing.address}</h1>
       <p className="text-lg">{priceLine(listing)}</p>
       <p className="text-sm text-muted">{factsLine(listing)}</p>
+      {bodyCorpLine(listing) && <p className="text-sm">{bodyCorpLine(listing)}</p>}
+      {listing.bodyCorpText && (
+        <p className="text-sm text-muted">The listing says: “{listing.bodyCorpText}”</p>
+      )}
       {listing.url && (
         <a href={listing.url} target="_blank" rel="noopener noreferrer" className="tap underline">
           Open the listing
@@ -156,7 +162,12 @@ function Detail({ api, navigate, timezone, id }: Context & { id: string }) {
         </ul>
       )}
       {rate !== undefined && (
-        <Repayments key={listing.priceCents} priceCents={listing.priceCents} rateBps={rate} />
+        <Repayments
+          key={listing.priceCents}
+          priceCents={listing.priceCents}
+          rateBps={rate}
+          fee={listing}
+        />
       )}
       <Card title="About">
         {listing.inspections && <p className="mb-2 text-sm">{listing.inspections}</p>}

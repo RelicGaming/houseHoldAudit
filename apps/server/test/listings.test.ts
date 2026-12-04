@@ -139,6 +139,46 @@ describe.skipIf(!hasTestDb)('listings of houses to buy', () => {
     expect(changed.statusCode).toBe(400);
   });
 
+  it('keeps track of a body corporate fee, and records changes to it', async () => {
+    const seq = await h.lastSeq();
+    const listing = await added({
+      bodyCorpCents: 110_000,
+      bodyCorpPeriod: 'quarterly',
+      bodyCorpText: 'Body corp $1,100 per quarter',
+    });
+    expect(listing).toMatchObject({ bodyCorpCents: 110_000, bodyCorpPeriod: 'quarterly' });
+    const sam = await h.signedIn('sam');
+    const res = await sam.patch(`/api/v1/listings/${listing.id}`, {
+      bodyCorpCents: 480_000,
+      bodyCorpPeriod: 'yearly',
+    });
+    expect(res.json().listing).toMatchObject({
+      bodyCorpCents: 480_000,
+      bodyCorpPeriod: 'yearly',
+      bodyCorpText: 'Body corp $1,100 per quarter',
+    });
+    const [, changed] = (await h.eventsSince(seq)).filter((e) => e.action.startsWith('listing.'));
+    expect(changed!.diff).toEqual({
+      before: { body_corp_cents: 110_000, body_corp_period: 'quarterly' },
+      after: { body_corp_cents: 480_000, body_corp_period: 'yearly' },
+    });
+  });
+
+  it('assumes no body corporate fee unless one is given', async () => {
+    expect(await added()).toMatchObject({
+      bodyCorpCents: null,
+      bodyCorpPeriod: 'quarterly',
+      bodyCorpText: '',
+    });
+  });
+
+  it.each([
+    ['a negative body corporate fee', { bodyCorpCents: -1 }],
+    ['a fee charged at no known period', { bodyCorpPeriod: 'daily' }],
+  ])('refuses %s', async (_label, wrong) => {
+    expect((await add('sam', house(wrong))).statusCode).toBe(400);
+  });
+
   it('cannot have a listing deleted by the app', async () => {
     await expect(t.sql`DELETE FROM listings`).rejects.toThrow(/permission/);
   });

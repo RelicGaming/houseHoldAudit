@@ -246,6 +246,8 @@ Each listing shows estimated repayments, weekly, fortnightly, monthly, quarterly
 
 Photos are shown straight from the listing's site, not copied, so they can disappear when the listing is taken down.
 
+**Body corporate fees.** A listing can hold a fee, how often it is charged, and what the page said about it. The button fills these in when the page mentions one; an amount is only taken when the page also says how often. The repayment estimate then shows the total with the fee. Check the figure with the agent.
+
 ## Notifications
 
 Everyone has a bell in the app. To push to phones as well, an admin adds a channel under **Admin → Notification channels**, for the whole household or for one person, and presses **Send test**.

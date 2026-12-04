@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bodyCorpTotal,
   currentRateBps,
   estimate,
   listRepayment,
@@ -37,6 +38,8 @@ describe('the figures the estimate starts with', () => {
 describe('the estimate', () => {
   it('borrows the price less the deposit', () => {
     expect(estimate(typed)).toEqual({
+      cents: 407_694,
+      period: 'monthly',
       repayment: '$4,076.94 a month',
       borrowing: 'Borrowing $680,000.00, 80 % of the price',
       interest: 'About $787,698.40 of interest over 30 years',
@@ -73,5 +76,24 @@ describe('the repayment shown in the list', () => {
 
   it('says nothing for a listing without a price figure', () => {
     expect(listRepayment(null, null, 'monthly')).toBeNull();
+  });
+});
+
+describe('repayments with a body corporate fee', () => {
+  const fee = { bodyCorpCents: 110_000, bodyCorpPeriod: 'quarterly' as const };
+
+  it('adds the fee, spread over the same period, to the repayment', () => {
+    expect(bodyCorpTotal(200_000, fee, 'monthly')).toBe(
+      'With body corp ($366.67): $2,366.67 a month',
+    );
+  });
+
+  it('says nothing without a fee', () => {
+    expect(bodyCorpTotal(200_000, { ...fee, bodyCorpCents: null }, 'monthly')).toBeNull();
+  });
+
+  it('gives the estimate its repayment in cents to add to', () => {
+    const result = estimate(startingFigures(68_000_000, 600));
+    expect(result).toMatchObject({ cents: 326_155, period: 'monthly' });
   });
 });

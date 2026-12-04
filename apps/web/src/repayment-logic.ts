@@ -4,6 +4,8 @@ import {
   parseMoneyInput,
   PERIODS_PER_YEAR,
   repaymentCents,
+  spreadCents,
+  type BodyCorpPeriod,
   type RepaymentPeriod,
 } from '@hha/shared';
 import { bpsToPercent, percentToBps } from './forms.js';
@@ -50,7 +52,14 @@ export function currentRateBps(
 }
 
 export type Estimate =
-  { problem: string } | { repayment: string; borrowing: string; interest: string };
+  | { problem: string }
+  | {
+      cents: number;
+      period: RepaymentPeriod;
+      repayment: string;
+      borrowing: string;
+      interest: string;
+    };
 
 export function estimate(figures: Figures): Estimate {
   const price = parseMoneyInput(figures.price);
@@ -73,6 +82,8 @@ export function estimate(figures: Figures): Estimate {
   const each = repaymentCents({ principalCents: borrowed, rateBps, years, period });
   const interest = Math.max(0, each * years * PERIODS_PER_YEAR[period] - borrowed);
   return {
+    cents: each,
+    period,
     repayment: `${formatCents(each)} ${PERIOD_LABELS[period].per}`,
     borrowing: `Borrowing ${formatCents(borrowed)}, ${Math.round((borrowed / price) * 100)} % of the price`,
     interest: `About ${formatCents(interest)} of interest over ${years} years`,
@@ -86,4 +97,15 @@ export function listRepayment(
 ): string | null {
   const result = estimate({ ...startingFigures(priceCents, rateBps), period });
   return 'repayment' in result ? `About ${result.repayment}` : null;
+}
+
+/** The repayment and the body corporate fee together, for places that have one. */
+export function bodyCorpTotal(
+  repayment: number,
+  fee: { bodyCorpCents: number | null; bodyCorpPeriod: BodyCorpPeriod },
+  period: RepaymentPeriod,
+): string | null {
+  if (fee.bodyCorpCents === null) return null;
+  const share = spreadCents(fee.bodyCorpCents, fee.bodyCorpPeriod, period);
+  return `With body corp (${formatCents(share)}): ${formatCents(repayment + share)} ${PERIOD_LABELS[period].per}`;
 }

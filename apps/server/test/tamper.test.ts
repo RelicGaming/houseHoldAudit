@@ -9,6 +9,7 @@ import { announceSetup } from '../src/auth/setup.js';
 import { base32Decode, totpCode } from '../src/auth/totp.js';
 import { loadConfig } from '../src/config.js';
 import { createDb, createSql } from '../src/db/client.js';
+import { CLIENT_ID, CLIENT_SECRET, startFakeIdp } from './helpers/fake-idp.js';
 import { browser, startTestApp, type TestApp } from './helpers/test-app.js';
 import { createTestDb, hasTestDb } from './helpers/test-db.js';
 
@@ -157,8 +158,16 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
   };
 
   it('writes to the audit log, and never a secret', async () => {
-    const t = await startTestApp({}, { onRoute: record });
-    const secrets: string[] = [...Object.values(t.passwords), 'argon2'];
+    const idp = await startFakeIdp();
+    const t = await startTestApp(
+      {
+        OIDC_ISSUER_URL: idp.issuer,
+        OIDC_CLIENT_ID: CLIENT_ID,
+        OIDC_CLIENT_SECRET: CLIENT_SECRET,
+      },
+      { onRoute: record },
+    );
+    const secrets: string[] = [...Object.values(t.passwords), 'argon2', CLIENT_SECRET];
     const covered: string[] = [];
     const count = async () => {
       const [row] = await t.sql<{ n: number }[]>`SELECT count(*)::int AS n FROM audit_log`;
@@ -201,6 +210,41 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       );
       await client().login('sam', t.passwords.sam);
       await does('DELETE /api/v1/auth/sessions', () => sam.del('/api/v1/auth/sessions'));
+
+      // Linking and signing in with a provider, then unlinking.
+      const jordan = client();
+      await jordan.login('jordan', t.passwords.jordan);
+      const throughProvider = async (start: string, cookie: string | undefined) => {
+        const remoteAddress = '10.99.0.1';
+        const started = await t.app.inject({
+          method: 'GET',
+          url: start,
+          remoteAddress,
+          headers: cookie ? { cookie } : {},
+        });
+        const mine = `hha_sso=${started.cookies.find((c) => c.name === 'hha_sso')!.value}`;
+        const back = new URL(idp.approve(String(started.headers.location), { sub: 'jordan-sso' }));
+        return t.app.inject({
+          method: 'GET',
+          url: back.pathname + back.search,
+          remoteAddress,
+          headers: { cookie: [cookie, mine].filter(Boolean).join('; ') },
+        });
+      };
+      const done = (res: { headers: Record<string, unknown> }, to: string) => ({
+        statusCode: res.headers.location === to ? 200 : 500,
+        body: String(res.headers.location),
+      });
+      await does('GET /api/v1/auth/sso/callback', async () =>
+        done(await throughProvider('/api/v1/auth/sso/link', jordan.cookie), '/settings?sso=linked'),
+      );
+      await does('GET /api/v1/auth/sso/callback', async () =>
+        done(await throughProvider('/api/v1/auth/sso/start', undefined), '/'),
+      );
+      const [identity] = (await jordan.get('/api/v1/auth/identities')).json().identities;
+      await does('DELETE /api/v1/auth/identities/:id', () =>
+        jordan.del(`/api/v1/auth/identities/${identity.id}`),
+      );
 
       const NEW = 'a fresh and lengthy passphrase';
       secrets.push(NEW);
@@ -495,7 +539,7 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       }
 
       // A new route that writes must be added here, so it cannot skip the log unnoticed.
-      expect(covered.sort()).toEqual(
+      expect([...new Set(covered)].sort()).toEqual(
         [...new Set(routes)].filter((route) => !PRIVATE.includes(route)).sort(),
       );
 
@@ -504,6 +548,7 @@ describe.skipIf(!hasTestDb)('every route that changes something', () => {
       expect(secrets.filter((s) => everything.includes(s))).toEqual([]);
     } finally {
       await t.close();
+      await idp.close();
     }
   });
 });

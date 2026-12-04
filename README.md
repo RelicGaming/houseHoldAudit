@@ -236,6 +236,25 @@ The app verifies the audit chain at `CHAIN_CHECK_TIME` (03:30) and adds bill dat
 
   They then sign in with their password and set two-factor up again. A forgotten *password* still needs another admin, so giving two people the admin role is worth doing.
 
+### Sign in with Authentik (or any OpenID Connect provider)
+
+Works with any provider that supports OpenID Connect: Authentik, Authelia, Keycloak, Pocket ID, Google and others. Nobody is created by it: admins still add people, and each person **links** their provider login once, in **Settings → Sign in with …**. A login that is not linked cannot get in, and nothing is matched on email.
+
+1. At the provider, make an OAuth2/OpenID provider and application with the **confidential** client type and this redirect address, exactly: `APP_BASE_URL/api/v1/auth/sso/callback` (for example `https://rooftree.example.com/api/v1/auth/sso/callback`). Scopes `openid`, `email` and `profile`.
+2. In `.env` (or your Dockhand stack variables), set the issuer, client id and secret, and a name for the button, then restart:
+
+   ```
+   OIDC_ISSUER_URL=https://auth.example.com/application/o/rooftree/
+   OIDC_CLIENT_ID=...
+   OIDC_CLIENT_SECRET=...
+   OIDC_NAME=Authentik
+   ```
+
+   For Authentik the issuer is the **OpenID Configuration Issuer** shown on the provider's page, including the trailing slash. For other providers it is the address that has `/.well-known/openid-configuration` under it.
+3. Sign in with your password, open **Settings**, and press **Link Authentik**. Next time, use **Sign in with Authentik**.
+
+Your password keeps working, so a provider that is down does not lock anyone out. A sign-in through the provider counts as two-factor: the provider asks for whatever checks it is set to, and Rooftree does not ask for its own code on top (or insist on one when the household requires two-factor). Linking, signing in, unlinking and refused attempts are in the audit log. The provider is contacted by the app, so it must be reachable from the app's container; a plain `http://` provider on your own network works, but `https://` is better.
+
 ## House hunt
 
 Keep the houses you are thinking of buying: address, price, rooms, land, description, features, agent, inspection times and photo links. Mark each as considering, shortlisted, ruled out or bought. Every change goes in the audit log.

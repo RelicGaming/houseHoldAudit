@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { moneyHelpers, type Name } from './helpers/money.js';
 import { ORIGIN, startTestApp, type TestApp } from './helpers/test-app.js';
 import { hasTestDb } from './helpers/test-db.js';
@@ -331,6 +331,25 @@ describe.skipIf(!hasTestDb)('signing in with an OpenID Connect provider', () => 
       expect((await v.go(back)).location).toBe('/?sso_error=failed');
       expect((await v.me()).res.statusCode).toBe(401);
       expect(await before()).toEqual(snapshot);
+    });
+
+    it("says why in the server log when the provider's token is refused", async () => {
+      await clearLinks();
+      await link('sam', 'sam-at-authentik');
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const v = visitor();
+        const started = await v.go('/api/v1/auth/sso/start');
+        const back = idp.approve(
+          started.location,
+          { sub: 'sam-at-authentik' },
+          { audience: 'other-app' },
+        );
+        await v.go(back);
+        expect(log).toHaveBeenCalledWith('sso finish failed', expect.any(Error));
+      } finally {
+        log.mockRestore();
+      }
     });
 
     it('cannot be replayed', async () => {

@@ -50,7 +50,11 @@ export async function createSession(
   tx: Tx,
   userId: string,
   client: Client,
-  { lifetimeMs, mfaPassed }: { lifetimeMs: number; mfaPassed: boolean },
+  {
+    lifetimeMs,
+    mfaPassed,
+    viaSso = false,
+  }: { lifetimeMs: number; mfaPassed: boolean; viaSso?: boolean },
 ): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   const now = new Date();
@@ -61,6 +65,7 @@ export async function createSession(
     lastSeenAt: now,
     expiresAt: new Date(now.getTime() + lifetimeMs),
     mfaPassed,
+    viaSso,
     ip: client.ip,
     userAgent: client.userAgent,
   });
@@ -82,6 +87,7 @@ export async function findSession(
       role: users.role,
       totpEnabledAt: users.totpEnabledAt,
       mfaPassed: sessions.mfaPassed,
+      viaSso: sessions.viaSso,
       requireTotp: household.requireTotp,
     })
     .from(sessions)
@@ -99,7 +105,8 @@ export async function findSession(
   const totpEnabled = row.totpEnabledAt !== null;
   let stage: Stage = 'full';
   if (totpEnabled && !row.mfaPassed) stage = 'needs-code';
-  if (!totpEnabled && row.requireTotp) stage = 'needs-enrolment';
+  // A sign-in at the provider has had whatever checks the provider asks of people.
+  if (!totpEnabled && row.requireTotp && !row.viaSso) stage = 'needs-enrolment';
   return {
     sessionId,
     stage,

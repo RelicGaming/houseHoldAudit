@@ -18,6 +18,10 @@ export const dbConfigSchema = z.object({
   DB_POOL_MAX: z.coerce.number().int().positive().default(10),
 });
 
+/** A setting left empty (as a compose file does) counts as not set. */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
 const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'must be a time as HH:MM');
 
 const appConfigSchema = dbConfigSchema.extend({
@@ -44,6 +48,12 @@ const appConfigSchema = dbConfigSchema.extend({
   DAILY_JOBS_TIME: timeOfDay.default('00:10'),
   /** When the whole audit chain is verified, in TZ. */
   CHAIN_CHECK_TIME: timeOfDay.default('03:30'),
+  /** Sign-in with an OpenID Connect provider (Authentik, Authelia, Google ...): all or none. */
+  OIDC_ISSUER_URL: optional(z.url()),
+  OIDC_CLIENT_ID: optional(z.string().min(1)),
+  OIDC_CLIENT_SECRET: optional(z.string().min(1)),
+  OIDC_NAME: z.string().min(1).default('Single sign-on'),
+  OIDC_SCOPES: z.string().min(1).default('openid email profile'),
 });
 
 export type AppConfig = z.infer<typeof appConfigSchema>;
@@ -63,6 +73,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = appConfigSchema.safeParse(env);
   if (!parsed.success) throw new Error(`Invalid configuration:\n${formatIssues(parsed.error)}`);
   const config = parsed.data;
+
+  const oidc = ['OIDC_ISSUER_URL', 'OIDC_CLIENT_ID', 'OIDC_CLIENT_SECRET'] as const;
+  const given = oidc.filter((name) => config[name] !== undefined);
+  if (given.length > 0 && given.length < oidc.length) {
+    const missing = oidc.filter((name) => config[name] === undefined);
+    throw new Error(`Invalid configuration:\n  - single sign-on also needs ${missing.join(', ')}`);
+  }
+  if (given.length > 0 && !config.APP_ENCRYPTION_KEY) {
+    throw new Error(
+      'Invalid configuration:\n  - single sign-on needs APP_ENCRYPTION_KEY (openssl rand -base64 32)',
+    );
+  }
 
   if (config.NODE_ENV === 'production') {
     const key = config.APP_ENCRYPTION_KEY ? Buffer.from(config.APP_ENCRYPTION_KEY, 'base64') : null;

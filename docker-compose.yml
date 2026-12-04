@@ -72,6 +72,11 @@ services:
       API_DOCS: ${API_DOCS:-false}
       DAILY_JOBS_TIME: ${DAILY_JOBS_TIME:-00:10}
       CHAIN_CHECK_TIME: ${CHAIN_CHECK_TIME:-03:30}
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_NAME: ${OIDC_NAME:-Single sign-on}
+      OIDC_SCOPES: ${OIDC_SCOPES:-openid email profile}
     volumes:
       - hha_uploads:/data/uploads
     depends_on:

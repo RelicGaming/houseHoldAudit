@@ -20,7 +20,15 @@ export type AuthHelpers = ReturnType<typeof createAuthHelpers>;
 
 export function createAuthHelpers(config: AppConfig) {
   const attempts = createRateLimiter({ max: 10, windowMs: 60_000 });
+  /** Whether cookies for this request should be marked Secure. */
+  const isSecure = (req: FastifyRequest): boolean =>
+    config.COOKIE_SECURE === 'auto'
+      ? req.protocol === 'https' || !!req.headers.origin?.startsWith('https:')
+      : config.COOKIE_SECURE === 'true';
   return {
+    isSecure,
+    /** Seconds this address must wait, or 0 (counting this as an attempt). */
+    waitFor: (req: FastifyRequest): number => attempts.take(req.ip) || 0,
     /** Replies 429 and returns true when this address has tried too often. */
     tooMany(req: FastifyRequest, reply: FastifyReply): boolean {
       const wait = attempts.take(req.ip);
@@ -33,10 +41,7 @@ export function createAuthHelpers(config: AppConfig) {
     },
     /** An empty token removes the cookie. */
     setCookie(req: FastifyRequest, reply: FastifyReply, token: string): void {
-      const secure =
-        config.COOKIE_SECURE === 'auto'
-          ? req.protocol === 'https' || !!req.headers.origin?.startsWith('https:')
-          : config.COOKIE_SECURE === 'true';
+      const secure = isSecure(req);
       const maxAgeSeconds = token ? config.SESSION_MAX_DAYS * 86_400 : 0;
       void reply.header('set-cookie', sessionCookie(token, { maxAgeSeconds, secure }));
     },

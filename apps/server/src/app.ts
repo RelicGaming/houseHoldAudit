@@ -20,6 +20,7 @@ import { attachmentRoutes } from './attachments/routes.js';
 import { auditRoutes } from './audit/routes.js';
 import { authRoutes } from './auth/auth-routes.js';
 import { createAuthHelpers } from './auth/route-helpers.js';
+import { ssoRoutes } from './auth/sso-routes.js';
 import { totpRoutes } from './auth/totp-routes.js';
 import { setupRoutes } from './auth/setup-routes.js';
 import { billRoutes } from './bills/routes.js';
@@ -216,6 +217,7 @@ export async function buildApp(deps: AppDeps) {
   const helpers = createAuthHelpers(config);
   await app.register(authRoutes, { db, config, helpers });
   await app.register(totpRoutes, { db, config, helpers });
+  await app.register(ssoRoutes, { db, config, helpers });
   await app.register(userRoutes, { db });
   await app.register(householdRoutes, { db, config });
   await app.register(auditRoutes, { db, monitor, config });

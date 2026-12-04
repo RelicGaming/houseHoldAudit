@@ -6,6 +6,7 @@ import { newPasswordProblem } from '../forms.js';
 import { Button, Card, ErrorText, Field } from '../ui.js';
 import { field, useSubmit } from '../use-submit.js';
 import { NotificationPrefs } from './NotificationPrefs.js';
+import { SingleSignOn } from './SingleSignOn.js';
 import { TwoFactor } from './TwoFactor.js';
 
 type Api = ReturnType<typeof createApi>;
@@ -129,6 +130,7 @@ export function Settings(props: {
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <TwoFactor api={api} enabled={props.totpEnabled} onChange={props.onChange} />
       <Password api={api} />
+      <SingleSignOn api={api} timezone={timezone} />
       <Devices api={api} timezone={timezone} />
       <NotificationPrefs api={api} />
     </div>

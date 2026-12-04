@@ -75,6 +75,7 @@ export const sessions = pgTable('sessions', {
   expiresAt: ts('expires_at').notNull(),
   revokedAt: ts('revoked_at'),
   mfaPassed: boolean('mfa_passed').notNull(),
+  viaSso: boolean('via_sso').notNull().default(false),
   ip: inet('ip'),
   userAgent: text('user_agent'),
 });
@@ -400,4 +401,14 @@ export const listings = pgTable('listings', {
   bodyCorpCents: cents('body_corp_cents'),
   bodyCorpPeriod: text('body_corp_period').notNull().default('quarterly'),
   bodyCorpText: text('body_corp_text').notNull().default(''),
+});
+
+export const userIdentities = pgTable('user_identities', {
+  id: id(),
+  userId: uuid('user_id').notNull(),
+  issuer: text('issuer').notNull(),
+  subject: text('subject').notNull(),
+  email: text('email').notNull().default(''),
+  linkedAt: ts('linked_at').notNull().defaultNow(),
+  lastLoginAt: ts('last_login_at'),
 });
